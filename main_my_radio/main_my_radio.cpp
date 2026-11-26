@@ -13,23 +13,27 @@ static const uint8_t QUEUE_SIZE = 8;   // одно место остаётся �
 static const uint32_t RADIO_TIMEOUT_MS = 100;
 static const uint32_t CLOCK_MHZ = 168;
 
-// Команды и регистры nRF24
-static const uint8_t CMD_WRITE_REGISTER = 0x20;
-static const uint8_t CMD_WRITE_PAYLOAD = 0xA0;
-static const uint8_t CMD_FLUSH_TX = 0xE1;
-static const uint8_t CMD_NOP = 0xFF;
-static const uint8_t REG_CONFIG = 0x00;
-static const uint8_t REG_EN_AA = 0x01;
-static const uint8_t REG_EN_RXADDR = 0x02;
-static const uint8_t REG_SETUP_AW = 0x03;
-static const uint8_t REG_SETUP_RETR = 0x04;
-static const uint8_t REG_RF_CH = 0x05;
-static const uint8_t REG_RF_SETUP = 0x06;
-static const uint8_t REG_STATUS = 0x07;
-static const uint8_t REG_RX_ADDR_P0 = 0x0A;
-static const uint8_t REG_TX_ADDR = 0x10;
-static const uint8_t STATUS_TX_DS = 0x20;   // пакет подтверждён приёмником
-static const uint8_t STATUS_MAX_RT = 0x10;  // повторы исчерпаны
+// Команды nRF24
+static const uint8_t W_REGISTER = 0x20;     // запись в регистр по адресу
+static const uint8_t W_TX_PAYLOAD = 0xA0;   // запись данных в очередь передачи
+static const uint8_t FLUSH_TX = 0xE1;       // очистка очереди передачи
+static const uint8_t NOP = 0xFF;            // получение состояния без выполнения действия
+
+// Регистры nRF24
+static const uint8_t CONFIG = 0x00;       // питание, режим работы, CRC и прерывания
+static const uint8_t EN_AA = 0x01;        // автоматическое подтверждение по каналам приёма
+static const uint8_t EN_RXADDR = 0x02;    // включение каналов приёма
+static const uint8_t SETUP_AW = 0x03;     // длина адресов приёма и передачи
+static const uint8_t SETUP_RETR = 0x04;   // задержка и число повторных передач
+static const uint8_t RF_CH = 0x05;        // частотный канал
+static const uint8_t RF_SETUP = 0x06;     // скорость передачи и мощность радиосигнала
+static const uint8_t STATUS = 0x07;       // состояние передачи, приёма и прерываний
+static const uint8_t RX_ADDR_P0 = 0x0A;   // адрес приёма канала 0
+static const uint8_t TX_ADDR = 0x10;      // адрес передачи
+
+// Биты регистра STATUS
+static const uint8_t TX_DS = 0x20;    // пакет подтверждён приёмником
+static const uint8_t MAX_RT = 0x10;   // повторы исчерпаны
 
 // Адрес и выводы радиомодуля
 static const uint8_t RADIO_ADDRESS[5] = {0xE7, 0xE7, 0xE7, 0xE7, 0xE7};
@@ -168,7 +172,7 @@ static void radio_command(uint8_t command)
 static void radio_write_register(uint8_t reg, uint8_t value)
 {
     gpio_clear(GPIOC, RADIO_CSN);
-    spi_xfer(SPI2, CMD_WRITE_REGISTER | reg);
+    spi_xfer(SPI2, W_REGISTER | reg);
     spi_xfer(SPI2, value);
     gpio_set(GPIOC, RADIO_CSN);
 }
@@ -177,7 +181,7 @@ static void radio_write_register(uint8_t reg, uint8_t value)
 static void radio_write_address(uint8_t reg)
 {
     gpio_clear(GPIOC, RADIO_CSN);
-    spi_xfer(SPI2, CMD_WRITE_REGISTER | reg);
+    spi_xfer(SPI2, W_REGISTER | reg);
     for (uint8_t i = 0; i < sizeof(RADIO_ADDRESS); i++) {
         spi_xfer(SPI2, RADIO_ADDRESS[i]);
     }
@@ -188,7 +192,7 @@ static void radio_write_address(uint8_t reg)
 static uint8_t radio_status(void)
 {
     gpio_clear(GPIOC, RADIO_CSN);
-    uint8_t status = spi_xfer(SPI2, CMD_NOP);
+    uint8_t status = spi_xfer(SPI2, NOP);
     gpio_set(GPIOC, RADIO_CSN);
     return status;
 }
@@ -197,26 +201,26 @@ static uint8_t radio_status(void)
 static void radio_setup(void)
 {
     delay_ms(5);
-    radio_write_register(REG_CONFIG, 0x0E);       // питание, CRC 1 байт, передача
-    radio_write_register(REG_EN_AA, 0x01);        // подтверждение на канале 0
-    radio_write_register(REG_EN_RXADDR, 0x01);    // канал 0 для подтверждений
-    radio_write_register(REG_SETUP_AW, 0x03);    // адрес из пяти байтов
-    radio_write_register(REG_SETUP_RETR, 0x1A);  // 10 повторов с задержкой 500 мкс
-    radio_write_register(REG_RF_CH, 76);          // 2476 МГц
-    radio_write_register(REG_RF_SETUP, 0x06);     // 1 Мбит/с, 0 дБм
-    radio_write_address(REG_RX_ADDR_P0);
-    radio_write_address(REG_TX_ADDR);
-    radio_write_register(REG_STATUS, 0x70);
-    radio_command(CMD_FLUSH_TX);
+    radio_write_register(CONFIG, 0x0E);       // питание, CRC 1 байт, передача
+    radio_write_register(EN_AA, 0x01);        // подтверждение на канале 0
+    radio_write_register(EN_RXADDR, 0x01);    // канал 0 для подтверждений
+    radio_write_register(SETUP_AW, 0x03);    // адрес из пяти байтов
+    radio_write_register(SETUP_RETR, 0x1A);  // 10 повторов с задержкой 500 мкс
+    radio_write_register(RF_CH, 76);          // 2476 МГц
+    radio_write_register(RF_SETUP, 0x06);     // 1 Мбит/с, 0 дБм
+    radio_write_address(RX_ADDR_P0);
+    radio_write_address(TX_ADDR);
+    radio_write_register(STATUS, 0x70);
+    radio_command(FLUSH_TX);
     delay_ms(2);   // переход из выключенного состояния в режим ожидания
 }
 
 // Передаёт пакет и возвращает true при подтверждении приёмником
 static bool radio_send(const uint8_t *payload)
 {
-    radio_write_register(REG_STATUS, STATUS_TX_DS | STATUS_MAX_RT);
+    radio_write_register(STATUS, TX_DS | MAX_RT);
     gpio_clear(GPIOC, RADIO_CSN);
-    spi_xfer(SPI2, CMD_WRITE_PAYLOAD);
+    spi_xfer(SPI2, W_TX_PAYLOAD);
     for (uint8_t i = 0; i < PAYLOAD_SIZE; i++) {
         spi_xfer(SPI2, payload[i]);
     }
@@ -228,16 +232,16 @@ static bool radio_send(const uint8_t *payload)
     uint32_t start = ticks_ms;
     while (ticks_ms - start < RADIO_TIMEOUT_MS) {
         uint8_t status = radio_status();
-        if (status & STATUS_TX_DS) {
-            radio_write_register(REG_STATUS, STATUS_TX_DS);
+        if (status & TX_DS) {
+            radio_write_register(STATUS, TX_DS);
             return true;
         }
-        if (status & STATUS_MAX_RT) {
+        if (status & MAX_RT) {
             break;
         }
     }
-    radio_write_register(REG_STATUS, STATUS_MAX_RT);
-    radio_command(CMD_FLUSH_TX);
+    radio_write_register(STATUS, MAX_RT);
+    radio_command(FLUSH_TX);
     return false;
 }
 
