@@ -8,7 +8,7 @@
 
 // Размер пакета nRF24 и безопасная длина текста для приёмника
 static const uint8_t PAYLOAD_SIZE = 32;
-static const uint8_t TEXT_MAX = 19;
+static const uint8_t MAX_TEXT_LENGTH = 19;
 static const uint8_t QUEUE_SIZE = 8;   // одно место остаётся свободным для различения пустой и полной очереди
 static const uint32_t RADIO_TIMEOUT_MS = 100;
 static const uint32_t CLOCK_MHZ = 168;
@@ -44,13 +44,13 @@ static const uint16_t LED_ERROR = GPIO14;     // PD14 -> красный LD5
 static const uint16_t LED_BLUE = GPIO15;      // PD15 -> синий LD6
 
 // Очередь строк: прерывание пишет в head, основной цикл читает из tail
-static volatile char messages[QUEUE_SIZE][TEXT_MAX + 1];
-static volatile uint8_t head = 0;
-static volatile uint8_t tail = 0;
-static uint8_t line_length = 0;
-static bool discard_line = false;
-static volatile bool input_error = false;
-static volatile uint32_t ticks_ms = 0;
+static volatile char messages[QUEUE_SIZE][MAX_TEXT_LENGTH + 1];   // строки и место для завершающего нуля
+static volatile uint8_t head = 0;                                 // место для записи новой строки
+static volatile uint8_t tail = 0;                                 // следующая строка для отправки
+static uint8_t line_length = 0;                                   // число принятых байтов текущей строки
+static bool discard_line = false;                                 // отбросить текущую строку до её конца
+static volatile bool input_error = false;                         // ошибка приёма для основного цикла
+static volatile uint32_t ticks_ms = 0;                            // счётчик миллисекунд
 
 // Считает миллисекунды для задержек и ограничения времени передачи
 extern "C" void sys_tick_handler(void)
@@ -127,7 +127,7 @@ extern "C" void usart2_isr(void)
     if (discard_line || byte == '\r') {
         return;
     }
-    if (byte == 0 || line_length == TEXT_MAX) {
+    if (byte == 0 || line_length == MAX_TEXT_LENGTH) {
         discard_line = true;
         input_error = true;
         return;
@@ -262,7 +262,7 @@ int main(void)
             continue;
         }
         uint8_t payload[PAYLOAD_SIZE] = {};
-        for (uint8_t i = 0; i < TEXT_MAX; i++) {
+        for (uint8_t i = 0; i < MAX_TEXT_LENGTH; i++) {
             payload[i] = (uint8_t)messages[tail][i];
             if (payload[i] == 0) {
                 break;
