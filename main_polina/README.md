@@ -1,0 +1,40 @@
+# main_polina
+
+Плата: **STM32F3DISCOVERY**. Принимает данные датчика LSM303 и отправляет их по USART1: TX — PC4.
+
+Исходный файл этой папки — самостоятельная копия; изменения в нём не меняют файл в
+родительской папке.
+
+## Подготовка
+
+Нужны CMake, ARM GNU Toolchain (`arm-none-eabi-gcc`, `arm-none-eabi-g++`,
+`arm-none-eabi-objcopy`), GNU Make, Python 3 и OpenOCD. На macOS инструменты
+можно установить через Homebrew:
+
+```sh
+brew install cmake open-ocd
+brew install --cask gcc-arm-embedded
+```
+
+CMake автоматически находит полный ARM GNU Toolchain. libopencm3 находится в папке
+проекта и собирается автоматически вместе с прошивкой.
+
+## Сборка и прошивка
+
+Команды выполняются из этой папки. Подключите плату через ST-LINK:
+
+```sh
+cmake -S . -B build
+cmake --build build
+cmake --build build --target flash
+```
+
+Если папка `build` была настроена со старым компилятором, один раз выполните
+`cmake --fresh -S . -B build`, а затем повторите сборку.
+
+Сборка создаёт `build/firmware.elf` и `build/firmware.hex`. Цель `flash` записывает
+ELF, проверяет запись и перезапускает плату. Подключите только нужный ST-LINK или
+укажите его серийный номер при настройке: `cmake -S . -B build -DSTLINK_SERIAL=номер`.
+
+Эту папку можно открыть в IDE как CMake-проект; выбрать для сборки цель `firmware`,
+а для прошивки — `flash`. OpenOCD должен быть установлен до настройки CMake.
