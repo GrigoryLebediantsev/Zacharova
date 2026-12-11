@@ -8,7 +8,7 @@
 
 // Размер пакета nRF24 и безопасная длина текста для приёмника
 static const uint8_t PAYLOAD_SIZE = 32;
-static const uint8_t MAX_TEXT_LENGTH = 19;
+static const uint8_t MAX_TEXT_LENGTH = 31;
 static const uint8_t QUEUE_SIZE = 8;   // одно место остаётся свободным для различения пустой и полной очереди
 static const uint32_t RADIO_TIMEOUT_MS = 100;
 static const uint32_t CLOCK_MHZ = 168;
@@ -97,31 +97,38 @@ static void uart_setup(void)
     usart_enable(USART2);
 }
 
+// Завершает текущую строку и помещает её в очередь, если есть место
+static void finish_line(void)
+{
+    if (!discard_line && line_length > 0) {
+        uint8_t next = (head + 1u) % QUEUE_SIZE;
+        if (next == tail) {
+            input_error = true;
+        } else {
+            messages[head][line_length] = '\0';
+            head = next;
+            gpio_toggle(GPIOD, LED_BLUE);
+        }
+    }
+    line_length = 0;
+    discard_line = false;
+}
+
 // Собирает строки UART в очередь: переполненную или повреждённую строку отбрасывает
 extern "C" void usart2_isr(void)
 {
+    const uint32_t errors = USART_SR_ORE | USART_SR_FE | USART_SR_NE | USART_SR_PE;
     uint32_t status = USART_SR(USART2);
-    if ((status & (USART_SR_RXNE | USART_SR_ORE | USART_SR_FE | USART_SR_NE | USART_SR_PE)) == 0) {
+    if ((status & (USART_SR_RXNE | errors)) == 0) {
         return;
     }
     uint8_t byte = (uint8_t)usart_recv(USART2);   // чтение SR и DR снимает ошибки USART
-    if (status & (USART_SR_ORE | USART_SR_FE | USART_SR_NE | USART_SR_PE)) {
+    if (status & errors) {
         discard_line = true;
         input_error = true;
     }
     if (byte == '\n') {
-        if (!discard_line && line_length > 0) {
-            uint8_t next = (head + 1u) % QUEUE_SIZE;
-            if (next != tail) {
-                messages[head][line_length] = '\0';
-                head = next;
-                gpio_toggle(GPIOD, LED_BLUE);
-            } else {
-                input_error = true;
-            }
-        }
-        line_length = 0;
-        discard_line = false;
+        finish_line();
         return;
     }
     if (discard_line || byte == '\r') {
@@ -132,8 +139,7 @@ extern "C" void usart2_isr(void)
         input_error = true;
         return;
     }
-    messages[head][line_length] = (char)byte;
-    line_length++;
+    messages[head][line_length++] = (char)byte;
 }
 
 // Настраивает SPI2, управляющие выводы радиомодуля и светодиоды
