@@ -65,7 +65,14 @@ add_custom_command(
 add_custom_target(linker_script DEPENDS "${LINKER_SCRIPT}")
 
 # Сборка прошивки и файла HEX:
-add_executable(firmware main_my_radio.cpp)
+add_executable(firmware
+    src/main.cpp
+    src/led.cpp
+    src/nrf24.cpp
+    src/sensor_frame.cpp
+    src/systick.cpp
+    src/uart.cpp
+)
 add_dependencies(firmware linker_script opencm3)
 set_target_properties(firmware PROPERTIES
     SUFFIX .elf
