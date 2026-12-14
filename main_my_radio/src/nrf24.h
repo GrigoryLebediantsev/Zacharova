@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 // Настраивает SPI2 и nRF24 для передачи с подтверждением. Требует запущенного SysTick.

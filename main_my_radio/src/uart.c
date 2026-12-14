@@ -6,7 +6,8 @@
 #include <libopencm3/stm32/rcc.h>
 #include <libopencm3/stm32/usart.h>
 
-static const uint8_t QUEUE_SIZE = 8;   // одно место остаётся свободным для различения пустой и полной очереди
+// Одно место остаётся свободным для различения пустой и полной очереди
+enum { QUEUE_SIZE = 8 };
 
 // Очередь показаний: прерывание пишет в head, основной цикл читает из tail
 static volatile SensorPayload messages[QUEUE_SIZE];
@@ -36,14 +37,12 @@ void uart_init(void)
     usart_enable(USART2);
 }
 
-bool uart_read(SensorPayload &payload)
+bool uart_read(SensorPayload *payload)
 {
     if (head == tail) {
         return false;
     }
-    for (uint8_t i = 0; i < sizeof(payload); i++) {
-        payload[i] = messages[tail][i];
-    }
+    *payload = messages[tail];
     tail = (tail + 1u) % QUEUE_SIZE;
     return true;
 }
@@ -62,19 +61,17 @@ static void enqueue_frame(void)
 {
     SensorPayload payload;
     uint8_t next = (head + 1u) % QUEUE_SIZE;
-    if (frame_length != sizeof(frame) || next == tail || !sensor_frame_decode(frame, payload)) {
+    if (frame_length != sizeof(frame.bytes) || next == tail || !sensor_frame_decode(&frame, &payload)) {
         input_error = true;
         return;
     }
-    for (uint8_t i = 0; i < sizeof(payload); i++) {
-        messages[head][i] = payload[i];
-    }
+    messages[head] = payload;
     head = next;
     led_uart_received();
 }
 
 // Собирает байты до 0x00 и восстанавливает границу кадра по следующему разделителю
-extern "C" void usart2_isr(void)
+void usart2_isr(void)
 {
     const uint32_t errors = USART_SR_ORE | USART_SR_FE | USART_SR_NE | USART_SR_PE;
     uint32_t status = USART_SR(USART2);
@@ -98,10 +95,10 @@ extern "C" void usart2_isr(void)
     if (discard_frame) {
         return;
     }
-    if (frame_length == sizeof(frame)) {
+    if (frame_length == sizeof(frame.bytes)) {
         discard_frame = true;
         input_error = true;
         return;
     }
-    frame[frame_length++] = byte;
+    frame.bytes[frame_length++] = byte;
 }

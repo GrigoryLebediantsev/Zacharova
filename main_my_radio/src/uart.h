@@ -6,7 +6,7 @@
 void uart_init(void);
 
 // Забирает самые старые показания из очереди. false означает, что очередь пуста.
-bool uart_read(SensorPayload &payload);
+bool uart_read(SensorPayload *payload);
 
 // Возвращает и сбрасывает признак ошибки приёма.
 bool uart_take_error(void);

@@ -9,16 +9,16 @@ UART настроен на 115200 бод, 8N1. Кадр содержит шес�
 
 ## Исходный код
 
-- `src/main.cpp` — запуск платы и передача показаний из очереди по радио.
-- `src/uart.cpp` — приём UART в прерывании, сборка кадров и очередь показаний.
-- `src/sensor_frame.cpp` — декодирование COBS и проверка CRC.
-- `src/nrf24.cpp` — настройка SPI2 и радиомодуля, отправка и ожидание подтверждения.
-- `src/systick.cpp` и `src/led.cpp` — таймер и светодиоды платы.
+- `src/main.c` — запуск платы и передача показаний из очереди по радио.
+- `src/uart.c` — приём UART в прерывании, сборка кадров и очередь показаний.
+- `src/sensor_frame.c` — декодирование COBS и проверка CRC.
+- `src/nrf24.c` — настройка SPI2 и радиомодуля, отправка и ожидание подтверждения.
+- `src/systick.c` и `src/led.c` — таймер и светодиоды платы.
 
 ## Подготовка
 
-Нужны CMake, ARM GNU Toolchain (`arm-none-eabi-gcc`, `arm-none-eabi-g++`,
-`arm-none-eabi-objcopy`), GNU Make, Python 3 и OpenOCD. На macOS инструменты
+Нужны CMake, ARM GNU Toolchain (`arm-none-eabi-gcc`, `arm-none-eabi-objcopy`),
+GNU Make, Python 3 и OpenOCD. На macOS инструменты
 можно установить через Homebrew:
 
 ```sh

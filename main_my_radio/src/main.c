@@ -20,10 +20,10 @@ int main(void)
         }
 
         SensorPayload payload;
-        if (!uart_read(payload)) {
+        if (!uart_read(&payload)) {
             continue;
         }
-        if (nrf24_send(payload, sizeof(payload))) {
+        if (nrf24_send(payload.bytes, sizeof(payload.bytes))) {
             led_radio_acknowledged();
         } else {
             led_error();

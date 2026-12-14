@@ -16,8 +16,8 @@ foreach(ARM_GCC IN LISTS ARM_COMPILERS)
         OUTPUT_VARIABLE ARM_LIBC OUTPUT_STRIP_TRAILING_WHITESPACE
         ERROR_QUIET
     )
-    if(EXISTS "${ARM_LIBC}" AND EXISTS "${ARM_BIN_DIR}/arm-none-eabi-g++"
-       AND EXISTS "${ARM_BIN_DIR}/arm-none-eabi-objcopy" AND EXISTS "${ARM_BIN_DIR}/arm-none-eabi-size")
+    if(EXISTS "${ARM_LIBC}" AND EXISTS "${ARM_BIN_DIR}/arm-none-eabi-objcopy"
+       AND EXISTS "${ARM_BIN_DIR}/arm-none-eabi-size")
         set(ARM_TOOLCHAIN_DIR "${ARM_BIN_DIR}")
         break()
     endif()
@@ -26,8 +26,7 @@ if(NOT ARM_TOOLCHAIN_DIR)
     message(FATAL_ERROR "Установите полный ARM GNU Toolchain с библиотекой newlib; инструкция в README")
 endif()
 set(CMAKE_C_COMPILER "${ARM_TOOLCHAIN_DIR}/arm-none-eabi-gcc" CACHE FILEPATH "Компилятор C" FORCE)
-set(CMAKE_CXX_COMPILER "${ARM_TOOLCHAIN_DIR}/arm-none-eabi-g++" CACHE FILEPATH "Компилятор C++" FORCE)
-project(main_my_radio LANGUAGES C CXX)
+project(main_my_radio LANGUAGES C)
 
 # Сборка локальной библиотеки libopencm3:
 set(LOCM3 "${CMAKE_CURRENT_BINARY_DIR}/libopencm3")
@@ -66,28 +65,25 @@ add_custom_target(linker_script DEPENDS "${LINKER_SCRIPT}")
 
 # Сборка прошивки и файла HEX:
 add_executable(firmware
-    src/main.cpp
-    src/led.cpp
-    src/nrf24.cpp
-    src/sensor_frame.cpp
-    src/systick.cpp
-    src/uart.cpp
+    src/main.c
+    src/led.c
+    src/nrf24.c
+    src/sensor_frame.c
+    src/systick.c
+    src/uart.c
 )
 add_dependencies(firmware linker_script opencm3)
 set_target_properties(firmware PROPERTIES
     SUFFIX .elf
     C_STANDARD 11
     C_STANDARD_REQUIRED YES
-    CXX_STANDARD 17
-    CXX_STANDARD_REQUIRED YES
-    CXX_EXTENSIONS NO
+    C_EXTENSIONS NO
 )
 target_include_directories(firmware PRIVATE "${LOCM3}/include")
 target_compile_definitions(firmware PRIVATE STM32F4 STM32F4CCM STM32F407VGT6)
 target_compile_options(firmware PRIVATE
     -Os -Wall -Wextra -ffunction-sections -fdata-sections -fno-common
     -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
-    $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions;-fno-rtti>
 )
 target_link_options(firmware PRIVATE
     -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard

@@ -7,7 +7,7 @@
 static volatile uint32_t ticks_ms = 0;
 
 // Отсчитывает очередную миллисекунду
-extern "C" void sys_tick_handler(void)
+void sys_tick_handler(void)
 {
     ticks_ms++;
 }
