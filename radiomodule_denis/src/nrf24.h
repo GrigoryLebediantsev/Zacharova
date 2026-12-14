@@ -30,7 +30,7 @@
 #define NRF24_STATUS_TX_DS        0x20
 #define NRF24_STATUS_MAX_RT       0x10
 
-#define NRF24_PAYLOAD_SIZE 32
+#define NRF24_PAYLOAD_SIZE 12
 
 void nrf24_Init(void);
 void nrf24_SetAddress(uint8_t *addr);

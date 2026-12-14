@@ -1,6 +1,6 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 
 #include <libopencm3/stm32/rcc.h>
 #include <libopencm3/stm32/gpio.h>
@@ -8,6 +8,14 @@
 #include <libopencm3/stm32/i2c.h>
 #include <libopencm3/cm3/systick.h>
 #include <libopencm3/cm3/nvic.h>
+
+enum {
+    SENSOR_VALUE_COUNT = 6,
+    SENSOR_PAYLOAD_SIZE = SENSOR_VALUE_COUNT * 2,
+    SENSOR_FRAME_RAW_SIZE = SENSOR_PAYLOAD_SIZE + 2,   // показания и CRC
+    SENSOR_FRAME_COBS_SIZE = SENSOR_FRAME_RAW_SIZE + 1,
+    SENSOR_UART_FRAME_SIZE = SENSOR_FRAME_COBS_SIZE + 1   // с разделителем 0x00
+};
 
 // 7-битные адреса датчиков на шине I2C; libopencm3 сдвигает их сама
 static const uint8_t ACC_ADDR = 0x19;   // акселерометр
@@ -135,16 +143,6 @@ static void init_i2c(void)
     i2c_peripheral_enable(I2C1);
 }
 
-// UART-вывод
-
-// Отправляет строку по UART, дожидаясь отправки каждого символа
-static void uart_print(const char *text)
-{
-    for (size_t i = 0; text[i] != '\0'; i++) {
-        usart_send_blocking(USART1, (uint8_t)text[i]);
-    }
-}
-
 // I2C-регистры
 
 // Записывает байт в регистр датчика
@@ -261,11 +259,54 @@ static xyz_t convert_magnetic_field(xyz_t raw)
     return raw;
 }
 
-// Десять раз в секунду отправляет на ПК строку с отсчётами датчиков
+// CRC-16/CCITT-FALSE: полином 0x1021, начальное значение 0xFFFF.
+static uint16_t sensor_crc16(const uint8_t *payload)
+{
+    uint16_t crc = 0xFFFF;
+    for (uint8_t i = 0; i < SENSOR_PAYLOAD_SIZE; i++) {
+        crc ^= (uint16_t)payload[i] << 8;
+        for (uint8_t bit = 0; bit < 8; bit++) {
+            if (crc & 0x8000) {
+                crc = (uint16_t)((crc << 1) ^ 0x1021);
+            } else {
+                crc = (uint16_t)(crc << 1);
+            }
+        }
+    }
+    return crc;
+}
+
+// Записывает показания и CRC младшим байтом вперёд, кодирует COBS и добавляет 0x00.
+static void sensor_frame_encode(const int16_t *values, uint8_t *frame)
+{
+    uint8_t raw[SENSOR_FRAME_RAW_SIZE];
+    for (uint8_t i = 0; i < SENSOR_VALUE_COUNT; i++) {
+        uint16_t value = (uint16_t)values[i];
+        raw[2 * i] = (uint8_t)value;
+        raw[2 * i + 1] = (uint8_t)(value >> 8);
+    }
+    uint16_t crc = sensor_crc16(raw);
+    raw[SENSOR_PAYLOAD_SIZE] = (uint8_t)crc;
+    raw[SENSOR_PAYLOAD_SIZE + 1] = (uint8_t)(crc >> 8);
+
+    // Код блока COBS равен числу следующих ненулевых байтов плюс один.
+    uint8_t code_index = 0;
+    uint8_t output = 1;
+    for (uint8_t i = 0; i < SENSOR_FRAME_RAW_SIZE; i++) {
+        if (raw[i] == 0) {
+            frame[code_index] = output - code_index;
+            code_index = output++;
+        } else {
+            frame[output++] = raw[i];
+        }
+    }
+    frame[code_index] = output - code_index;
+    frame[output] = 0;
+}
+
+// Отправляет по UART один двоичный кадр с отсчётами на каждое измерение
 int main(void)
 {
-    char line[128];
-
     init_gpio();
     init_systick();
     init_uart();
@@ -283,11 +324,15 @@ int main(void)
         xyz_t acceleration = convert_acceleration(acceleration_raw);
         xyz_t magnetic_field = convert_magnetic_field(magnetic_field_raw);
 
-        // Строка для ПК: ax, ay, az, mx, my, mz
-        snprintf(line, sizeof(line), "%d,%d,%d,%d,%d,%d\r\n",
-                 acceleration.x, acceleration.y, acceleration.z,
-                 magnetic_field.x, magnetic_field.y, magnetic_field.z);
-        uart_print(line);
+        int16_t values[SENSOR_VALUE_COUNT] = {
+            acceleration.x, acceleration.y, acceleration.z,
+            magnetic_field.x, magnetic_field.y, magnetic_field.z
+        };
+        uint8_t frame[SENSOR_UART_FRAME_SIZE];
+        sensor_frame_encode(values, frame);
+        for (uint8_t i = 0; i < sizeof(frame); i++) {
+            usart_send_blocking(USART1, frame[i]);
+        }
 
         gpio_toggle(GPIOE, LED_MEASURE);
         delay_ms(300);

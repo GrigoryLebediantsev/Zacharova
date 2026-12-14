@@ -6,9 +6,12 @@
 #include <libopencm3/stm32/usart.h>
 #include <stdint.h>
 
-// Размер пакета nRF24 и безопасная длина текста для приёмника
-static const uint8_t PAYLOAD_SIZE = 32;
-static const uint8_t MAX_TEXT_LENGTH = 31;
+enum {
+    SENSOR_PAYLOAD_SIZE = 12,
+    SENSOR_FRAME_RAW_SIZE = SENSOR_PAYLOAD_SIZE + 2,   // показания и CRC
+    SENSOR_FRAME_COBS_SIZE = SENSOR_FRAME_RAW_SIZE + 1
+};
+
 static const uint8_t QUEUE_SIZE = 8;   // одно место остаётся свободным для различения пустой и полной очереди
 static const uint32_t RADIO_TIMEOUT_MS = 100;
 static const uint32_t CLOCK_MHZ = 168;
@@ -43,14 +46,15 @@ static const uint16_t LED_SUCCESS = GPIO12;   // PD12 -> зелёный LD4
 static const uint16_t LED_ERROR = GPIO14;     // PD14 -> красный LD5
 static const uint16_t LED_BLUE = GPIO15;      // PD15 -> синий LD6
 
-// Очередь строк: прерывание пишет в head, основной цикл читает из tail
-static volatile char messages[QUEUE_SIZE][MAX_TEXT_LENGTH + 1];   // строки и место для завершающего нуля
-static volatile uint8_t head = 0;                                 // место для записи новой строки
-static volatile uint8_t tail = 0;                                 // следующая строка для отправки
-static uint8_t line_length = 0;                                   // число принятых байтов текущей строки
-static bool discard_line = false;                                 // отбросить текущую строку до её конца
-static volatile bool input_error = false;                         // ошибка приёма для основного цикла
-static volatile uint32_t ticks_ms = 0;                            // счётчик миллисекунд
+// Очередь показаний: прерывание пишет в head, основной цикл читает из tail
+static volatile uint8_t messages[QUEUE_SIZE][SENSOR_PAYLOAD_SIZE];
+static volatile uint8_t head = 0;
+static volatile uint8_t tail = 0;
+static uint8_t frame[SENSOR_FRAME_COBS_SIZE];
+static uint8_t frame_length = 0;
+static bool discard_frame = false;          // пропустить байты до следующего 0x00
+static volatile bool input_error = false;   // ошибка приёма для основного цикла
+static volatile uint32_t ticks_ms = 0;      // счётчик миллисекунд
 
 // Считает миллисекунды для задержек и ограничения времени передачи
 extern "C" void sys_tick_handler(void)
@@ -97,24 +101,66 @@ static void uart_setup(void)
     usart_enable(USART2);
 }
 
-// Завершает текущую строку и помещает её в очередь, если есть место
-static void finish_line(void)
+// CRC-16/CCITT-FALSE: полином 0x1021, начальное значение 0xFFFF.
+static uint16_t sensor_crc16(const uint8_t *payload)
 {
-    if (!discard_line && line_length > 0) {
-        uint8_t next = (head + 1u) % QUEUE_SIZE;
-        if (next == tail) {
-            input_error = true;
-        } else {
-            messages[head][line_length] = '\0';
-            head = next;
-            gpio_toggle(GPIOD, LED_BLUE);
+    uint16_t crc = 0xFFFF;
+    for (uint8_t i = 0; i < SENSOR_PAYLOAD_SIZE; i++) {
+        crc ^= (uint16_t)payload[i] << 8;
+        for (uint8_t bit = 0; bit < 8; bit++) {
+            if (crc & 0x8000) {
+                crc = (uint16_t)((crc << 1) ^ 0x1021);
+            } else {
+                crc = (uint16_t)(crc << 1);
+            }
         }
     }
-    line_length = 0;
-    discard_line = false;
+    return crc;
 }
 
-// Собирает строки UART в очередь: переполненную или повреждённую строку отбрасывает
+// Декодирует 15 байт без разделителя и проверяет CRC первых 12 байт.
+static bool sensor_frame_decode(const uint8_t *frame, uint8_t *raw)
+{
+    uint8_t input = 0;
+    uint8_t output = 0;
+    while (input < SENSOR_FRAME_COBS_SIZE) {
+        uint8_t code = frame[input++];
+        if (code == 0 || input + code - 1 > SENSOR_FRAME_COBS_SIZE) {
+            return false;
+        }
+        for (uint8_t i = 1; i < code; i++) {
+            uint8_t byte = frame[input++];
+            if (byte == 0) {
+                return false;
+            }
+            raw[output++] = byte;
+        }
+        if (input < SENSOR_FRAME_COBS_SIZE) {
+            raw[output++] = 0;
+        }
+    }
+
+    uint16_t received_crc = raw[SENSOR_PAYLOAD_SIZE] | ((uint16_t)raw[SENSOR_PAYLOAD_SIZE + 1] << 8);
+    return sensor_crc16(raw) == received_crc;
+}
+
+// Проверяет кадр UART и сохраняет в очереди только показания
+static void enqueue_frame(void)
+{
+    uint8_t raw[SENSOR_FRAME_RAW_SIZE];
+    uint8_t next = (head + 1u) % QUEUE_SIZE;
+    if (frame_length != sizeof(frame) || next == tail || !sensor_frame_decode(frame, raw)) {
+        input_error = true;
+        return;
+    }
+    for (uint8_t i = 0; i < SENSOR_PAYLOAD_SIZE; i++) {
+        messages[head][i] = raw[i];
+    }
+    head = next;
+    gpio_toggle(GPIOD, LED_BLUE);
+}
+
+// Собирает байты до 0x00 и восстанавливает границу кадра по следующему разделителю
 extern "C" void usart2_isr(void)
 {
     const uint32_t errors = USART_SR_ORE | USART_SR_FE | USART_SR_NE | USART_SR_PE;
@@ -124,22 +170,27 @@ extern "C" void usart2_isr(void)
     }
     uint8_t byte = (uint8_t)usart_recv(USART2);   // чтение SR и DR снимает ошибки USART
     if (status & errors) {
-        discard_line = true;
-        input_error = true;
-    }
-    if (byte == '\n') {
-        finish_line();
-        return;
-    }
-    if (discard_line || byte == '\r') {
-        return;
-    }
-    if (byte == 0 || line_length == MAX_TEXT_LENGTH) {
-        discard_line = true;
+        discard_frame = true;
         input_error = true;
         return;
     }
-    messages[head][line_length++] = (char)byte;
+    if (byte == 0) {
+        if (!discard_frame && frame_length != 0) {
+            enqueue_frame();
+        }
+        frame_length = 0;
+        discard_frame = false;
+        return;
+    }
+    if (discard_frame) {
+        return;
+    }
+    if (frame_length == sizeof(frame)) {
+        discard_frame = true;
+        input_error = true;
+        return;
+    }
+    frame[frame_length++] = byte;
 }
 
 // Настраивает SPI2, управляющие выводы радиомодуля и светодиоды
@@ -207,7 +258,7 @@ static uint8_t radio_status(void)
 static void radio_setup(void)
 {
     delay_ms(5);
-    radio_write_register(CONFIG, 0x0E);       // питание, CRC 1 байт, передача
+    radio_write_register(CONFIG, 0x0E);       // питание, CRC 2 байта, передача
     radio_write_register(EN_AA, 0x01);        // подтверждение на канале 0
     radio_write_register(EN_RXADDR, 0x01);    // канал 0 для подтверждений
     radio_write_register(SETUP_AW, 0x03);    // адрес из пяти байтов
@@ -227,7 +278,7 @@ static bool radio_send(const uint8_t *payload)
     radio_write_register(STATUS, TX_DS | MAX_RT);
     gpio_clear(GPIOC, RADIO_CSN);
     spi_xfer(SPI2, W_TX_PAYLOAD);
-    for (uint8_t i = 0; i < PAYLOAD_SIZE; i++) {
+    for (uint8_t i = 0; i < SENSOR_PAYLOAD_SIZE; i++) {
         spi_xfer(SPI2, payload[i]);
     }
     gpio_set(GPIOC, RADIO_CSN);
@@ -251,7 +302,7 @@ static bool radio_send(const uint8_t *payload)
     return false;
 }
 
-// Принимает строки по UART и отправляет их радиомодулем
+// Принимает кадры по UART и отправляет показания радиомодулем
 int main(void)
 {
     clock_setup();
@@ -267,12 +318,9 @@ int main(void)
         if (head == tail) {
             continue;
         }
-        uint8_t payload[PAYLOAD_SIZE] = {};
-        for (uint8_t i = 0; i < MAX_TEXT_LENGTH; i++) {
-            payload[i] = (uint8_t)messages[tail][i];
-            if (payload[i] == 0) {
-                break;
-            }
+        uint8_t payload[SENSOR_PAYLOAD_SIZE];
+        for (uint8_t i = 0; i < sizeof(payload); i++) {
+            payload[i] = messages[tail][i];
         }
         tail = (tail + 1u) % QUEUE_SIZE;
         if (radio_send(payload)) {

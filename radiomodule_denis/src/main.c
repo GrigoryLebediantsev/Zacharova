@@ -29,20 +29,26 @@ int main(void) {
 
     UART_SendString("Listening\r\n");
 
-    uint8_t rxBuf[33];
-    char display_buf[20];
+    uint8_t rxBuf[NRF24_PAYLOAD_SIZE];
+    char text[64];
 
     while (1) {
         if (nrf24_DataReady()) {
-            nrf24_Receive(rxBuf, 32);
-            rxBuf[32] = '\0';
+            nrf24_Receive(rxBuf, sizeof(rxBuf));
 
-            UART_SendString("Received:");
-            UART_SendString((char *)rxBuf);
-            UART_SendString("\r\n");
+            int16_t values[6];
+            for (uint8_t i = 0; i < sizeof(values) / sizeof(values[0]); i++) {
+                values[i] = (int16_t)(rxBuf[2 * i] | ((uint16_t)rxBuf[2 * i + 1] << 8));
+            }
 
-            sprintf(display_buf, "%s", rxBuf);
-            LCD_PrintLine(0, display_buf);   
+            snprintf(text, sizeof(text), "Received: %d,%d,%d,%d,%d,%d\r\n",
+                     values[0], values[1], values[2], values[3], values[4], values[5]);
+            UART_SendString(text);
+
+            snprintf(text, sizeof(text), "AX: %d", values[0]);
+            LCD_PrintLine(0, text);
+            snprintf(text, sizeof(text), "MX: %d", values[3]);
+            LCD_PrintLine(1, text);
         }
     }
 }
