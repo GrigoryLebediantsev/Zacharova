@@ -114,12 +114,12 @@ static void init_gpio(void)
     gpio_set_af(GPIOB, GPIO_AF4, GPIO6 | GPIO7);
 }
 
-// Настраивает USART1: 115200 бод, 8 бит, без чётности
+// Настраивает USART1: 9600 бод, 8 бит, без чётности
 static void init_uart(void)
 {
     rcc_periph_clock_enable(RCC_USART1);
 
-    usart_set_baudrate(USART1, 115200);
+    usart_set_baudrate(USART1, 9600);
     usart_set_databits(USART1, 8);
     usart_set_stopbits(USART1, USART_STOPBITS_1);
     usart_set_parity(USART1, USART_PARITY_NONE);

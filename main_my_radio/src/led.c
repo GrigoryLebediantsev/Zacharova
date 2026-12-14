@@ -26,5 +26,5 @@ void led_radio_acknowledged(void)
 
 void led_error(void)
 {
-    gpio_set(GPIOD, LED_ERROR);
+    gpio_toggle(GPIOD, LED_ERROR);
 }

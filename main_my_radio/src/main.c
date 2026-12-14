@@ -15,10 +15,6 @@ int main(void)
     uart_init();
 
     while (true) {
-        if (uart_take_error()) {
-            led_error();
-        }
-
         SensorPayload payload;
         if (!uart_read(&payload)) {
             continue;

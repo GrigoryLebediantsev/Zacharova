@@ -16,9 +16,8 @@ static volatile uint8_t tail = 0;
 static SensorFrame frame;
 static uint8_t frame_length = 0;
 static bool discard_frame = false;          // пропустить байты до следующего 0x00
-static volatile bool input_error = false;   // ошибка приёма для основного цикла
 
-// Настраивает USART2: PA3 -> RX, PA2 -> TX, 115200 бод, 8N1
+// Настраивает USART2: PA3 -> RX, PA2 -> TX, 9600 бод, 8N1
 void uart_init(void)
 {
     rcc_periph_clock_enable(RCC_GPIOA);
@@ -26,7 +25,7 @@ void uart_init(void)
 
     gpio_mode_setup(GPIOA, GPIO_MODE_AF, GPIO_PUPD_NONE, GPIO2 | GPIO3);
     gpio_set_af(GPIOA, GPIO_AF7, GPIO2 | GPIO3);
-    usart_set_baudrate(USART2, 115200);
+    usart_set_baudrate(USART2, 9600);
     usart_set_databits(USART2, 8);
     usart_set_stopbits(USART2, USART_STOPBITS_1);
     usart_set_parity(USART2, USART_PARITY_NONE);
@@ -47,22 +46,12 @@ bool uart_read(SensorPayload *payload)
     return true;
 }
 
-bool uart_take_error(void)
-{
-    if (!input_error) {
-        return false;
-    }
-    input_error = false;
-    return true;
-}
-
 // Проверяет кадр UART и сохраняет в очереди только показания
 static void enqueue_frame(void)
 {
     SensorPayload payload;
     uint8_t next = (head + 1u) % QUEUE_SIZE;
     if (frame_length != sizeof(frame.bytes) || next == tail || !sensor_frame_decode(&frame, &payload)) {
-        input_error = true;
         return;
     }
     messages[head] = payload;
@@ -81,7 +70,6 @@ void usart2_isr(void)
     uint8_t byte = (uint8_t)usart_recv(USART2);   // чтение SR и DR снимает ошибки USART
     if (status & errors) {
         discard_frame = true;
-        input_error = true;
         return;
     }
     if (byte == 0) {
@@ -97,7 +85,6 @@ void usart2_isr(void)
     }
     if (frame_length == sizeof(frame.bytes)) {
         discard_frame = true;
-        input_error = true;
         return;
     }
     frame.bytes[frame_length++] = byte;

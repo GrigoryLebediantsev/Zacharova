@@ -9,5 +9,5 @@ void led_uart_received(void);
 // Переключает зелёный светодиод после подтверждения по радио.
 void led_radio_acknowledged(void);
 
-// Включает красный светодиод ошибки.
+// Переключает красный светодиод при ошибке.
 void led_error(void);
