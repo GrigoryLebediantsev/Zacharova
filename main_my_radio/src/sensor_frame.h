@@ -3,11 +3,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// В UART-кадре за показаниями идут два байта CRC и один дополнительный байт COBS.
+// За двумя стартовыми байтами идут показания и CRC.
 enum {
+    SENSOR_FRAME_START_FIRST = 0xAA,
+    SENSOR_FRAME_START_SECOND = 0x55,
+    SENSOR_FRAME_HEADER_SIZE = 2,
     SENSOR_PAYLOAD_SIZE = 12,
     SENSOR_CRC_SIZE = 2,
-    SENSOR_FRAME_COBS_SIZE = SENSOR_PAYLOAD_SIZE + SENSOR_CRC_SIZE + 1
+    SENSOR_UART_FRAME_SIZE = SENSOR_FRAME_HEADER_SIZE + SENSOR_PAYLOAD_SIZE + SENSOR_CRC_SIZE
 };
 
 typedef struct {
@@ -15,8 +18,8 @@ typedef struct {
 } SensorPayload;
 
 typedef struct {
-    uint8_t bytes[SENSOR_FRAME_COBS_SIZE];
+    uint8_t bytes[SENSOR_UART_FRAME_SIZE];
 } SensorFrame;
 
-// Проверяет COBS-кадр без разделителя и записывает показания, если CRC совпадает.
+// Проверяет CRC кадра со стартовыми байтами и извлекает показания.
 bool sensor_frame_decode(const SensorFrame *frame, SensorPayload *payload);

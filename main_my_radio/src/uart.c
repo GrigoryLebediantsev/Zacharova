@@ -15,7 +15,6 @@ static volatile uint8_t head = 0;
 static volatile uint8_t tail = 0;
 static SensorFrame frame;
 static uint8_t frame_length = 0;
-static bool discard_frame = false;          // пропустить байты до следующего 0x00
 
 // Настраивает USART2: PA3 -> RX, PA2 -> TX, 9600 бод, 8N1
 void uart_init(void)
@@ -51,7 +50,7 @@ static void enqueue_frame(void)
 {
     SensorPayload payload;
     uint8_t next = (head + 1u) % QUEUE_SIZE;
-    if (frame_length != sizeof(frame.bytes) || next == tail || !sensor_frame_decode(&frame, &payload)) {
+    if (next == tail || !sensor_frame_decode(&frame, &payload)) {
         return;
     }
     messages[head] = payload;
@@ -59,7 +58,7 @@ static void enqueue_frame(void)
     led_uart_received();
 }
 
-// Собирает байты до 0x00 и восстанавливает границу кадра по следующему разделителю
+// Ищет стартовые байты и затем собирает кадр фиксированной длины
 void usart2_isr(void)
 {
     const uint32_t errors = USART_SR_ORE | USART_SR_FE | USART_SR_NE | USART_SR_PE;
@@ -69,23 +68,22 @@ void usart2_isr(void)
     }
     uint8_t byte = (uint8_t)usart_recv(USART2);   // чтение SR и DR снимает ошибки USART
     if (status & errors) {
-        discard_frame = true;
-        return;
-    }
-    if (byte == 0) {
-        if (!discard_frame && frame_length != 0) {
-            enqueue_frame();
-        }
         frame_length = 0;
-        discard_frame = false;
         return;
     }
-    if (discard_frame) {
+    if (frame_length == 0 && byte != SENSOR_FRAME_START_FIRST) {
         return;
     }
-    if (frame_length == sizeof(frame.bytes)) {
-        discard_frame = true;
+    if (frame_length == 1 && byte != SENSOR_FRAME_START_SECOND) {
+        if (byte != SENSOR_FRAME_START_FIRST) {
+            frame_length = 0;
+        }
         return;
     }
+
     frame.bytes[frame_length++] = byte;
+    if (frame_length == sizeof(frame.bytes)) {
+        enqueue_frame();
+        frame_length = 0;
+    }
 }
