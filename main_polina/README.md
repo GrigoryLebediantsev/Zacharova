@@ -7,10 +7,18 @@ UART настроен на 9600 бод, 8N1. Каждый кадр содерж�
 Числа и CRC записаны младшим байтом вперёд. Эти 14 байт кодируются COBS и
 завершаются `0x00`.
 
+## Исходный код
+
+- `src/main.c` — запуск платы, считывание показаний и отправка кадров.
+- `src/lsm303.c` — настройка I2C и датчика, чтение ускорения и магнитного поля.
+- `src/sensor_frame.c` — упаковка показаний в кадр UART с CRC и COBS.
+- `src/uart.c` — настройка USART1 и отправка байтов.
+- `src/systick.c` и `src/led.c` — задержки и индикация на плате.
+
 ## Подготовка
 
-Нужны CMake, ARM GNU Toolchain (`arm-none-eabi-gcc`, `arm-none-eabi-g++`,
-`arm-none-eabi-objcopy`), GNU Make, Python 3 и OpenOCD. На macOS инструменты
+Нужны CMake, ARM GNU Toolchain (`arm-none-eabi-gcc`, `arm-none-eabi-objcopy`),
+GNU Make, Python 3 и OpenOCD. На macOS инструменты
 можно установить через Homebrew:
 
 ```sh

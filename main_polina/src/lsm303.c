@@ -1,21 +1,10 @@
-#include <stdbool.h>
+#include "lsm303.h"
+
 #include <stddef.h>
-#include <stdint.h>
 
-#include <libopencm3/stm32/rcc.h>
 #include <libopencm3/stm32/gpio.h>
-#include <libopencm3/stm32/usart.h>
 #include <libopencm3/stm32/i2c.h>
-#include <libopencm3/cm3/systick.h>
-#include <libopencm3/cm3/nvic.h>
-
-enum {
-    SENSOR_VALUE_COUNT = 6,
-    SENSOR_PAYLOAD_SIZE = SENSOR_VALUE_COUNT * 2,
-    SENSOR_FRAME_RAW_SIZE = SENSOR_PAYLOAD_SIZE + 2,   // показания и CRC
-    SENSOR_FRAME_COBS_SIZE = SENSOR_FRAME_RAW_SIZE + 1,
-    SENSOR_UART_FRAME_SIZE = SENSOR_FRAME_COBS_SIZE + 1   // с разделителем 0x00
-};
+#include <libopencm3/stm32/rcc.h>
 
 // 7-битные адреса датчиков на шине I2C; libopencm3 сдвигает их сама
 static const uint8_t ACC_ADDR = 0x19;   // акселерометр
@@ -49,101 +38,31 @@ static const uint8_t AGR_MAG_TEMP_COMP = 0x80;      // CFG_REG_A_M: термок
 static const uint8_t AGR_MAG_BDU = 0x10;            // CFG_REG_C_M: BDU; отсчёт не обновится посреди чтения
 static const uint8_t AGR_MAG_ID = 0x40;             // ответ WHO_AM_I у AGR
 
-static const uint32_t CLK_MHZ = 8;   // HSI после сброса
-
-// Светодиоды платы, оба на GPIOE
-static const uint16_t LED_MEASURE = GPIO9;    // LD3
-static const uint16_t LED_ERROR = GPIO13;     // LD10
-
-// Отсчёты по осям X, Y, Z
-typedef struct {
-    int16_t x;
-    int16_t y;
-    int16_t z;
-} xyz_t;
-
-static volatile uint32_t ticks_ms;   // миллисекунды с запуска
-
 // Датчик на плате: DLHC или AGR
 typedef enum { SENSOR_DLHC, SENSOR_AGR } sensor_type_t;
-static sensor_type_t sensor_type = SENSOR_DLHC;   // init_sensor заменит по ответу WHO_AM_I
+static sensor_type_t sensor_type = SENSOR_DLHC;   // lsm303_init заменит по ответу WHO_AM_I
 
-// Время
-
-// Счёт миллисекунд: прерывание SysTick приходит раз в 1 мс
-void sys_tick_handler(void)
-{
-    ticks_ms++;
-}
-
-// Настраивает прерывание SysTick на каждую миллисекунду
-static void init_systick(void)
-{
-    systick_set_clocksource(STK_CSR_CLKSOURCE_AHB);
-    systick_set_reload(CLK_MHZ * 1000u - 1u);   // минус 1: счёт SysTick идёт с нуля
-    systick_clear();
-    systick_interrupt_enable();
-    systick_counter_enable();
-}
-
-// Ждёт заданное число миллисекунд
-static void delay_ms(uint32_t ms)
-{
-    uint32_t start = ticks_ms;
-    while ((ticks_ms - start) < ms) { }   // беззнаковая разность верна и после переполнения счётчика
-}
-
-// Периферия
-
-// Настраивает выводы под светодиоды, USART1 и I2C1
-static void init_gpio(void)
+// Настраивает I2C1 на 100 кГц
+void lsm303_i2c_init(void)
 {
     rcc_periph_clock_enable(RCC_GPIOB);
-    rcc_periph_clock_enable(RCC_GPIOC);
-    rcc_periph_clock_enable(RCC_GPIOE);
-
-    gpio_mode_setup(GPIOE, GPIO_MODE_OUTPUT, GPIO_PUPD_NONE, LED_MEASURE | LED_ERROR);
-
-    // USART1: PC4 -> TX, PC5 -> RX
-    gpio_mode_setup(GPIOC, GPIO_MODE_AF, GPIO_PUPD_PULLUP, GPIO4 | GPIO5);
-    gpio_set_af(GPIOC, GPIO_AF7, GPIO4 | GPIO5);
 
     // I2C1: PB6 -> SCL, PB7 -> SDA; open-drain
     gpio_mode_setup(GPIOB, GPIO_MODE_AF, GPIO_PUPD_PULLUP, GPIO6 | GPIO7);
     gpio_set_output_options(GPIOB, GPIO_OTYPE_OD, GPIO_OSPEED_50MHZ, GPIO6 | GPIO7);
     gpio_set_af(GPIOB, GPIO_AF4, GPIO6 | GPIO7);
-}
 
-// Настраивает USART1: 9600 бод, 8 бит, без чётности
-static void init_uart(void)
-{
-    rcc_periph_clock_enable(RCC_USART1);
-
-    usart_set_baudrate(USART1, 9600);
-    usart_set_databits(USART1, 8);
-    usart_set_stopbits(USART1, USART_STOPBITS_1);
-    usart_set_parity(USART1, USART_PARITY_NONE);
-    usart_set_flow_control(USART1, USART_FLOWCONTROL_NONE);
-    usart_set_mode(USART1, USART_MODE_TX_RX);
-    usart_enable(USART1);
-}
-
-// Настраивает I2C1 на 100 кГц
-static void init_i2c(void)
-{
     rcc_periph_clock_enable(RCC_I2C1);
     rcc_periph_reset_pulse(RST_I2C1);
 
     i2c_peripheral_disable(I2C1);
     i2c_enable_analog_filter(I2C1);
     i2c_set_digital_filter(I2C1, 0);
-    i2c_set_speed(I2C1, i2c_speed_sm_100k, CLK_MHZ);
+    i2c_set_speed(I2C1, i2c_speed_sm_100k, rcc_apb1_frequency / 1000000u);
     i2c_enable_stretching(I2C1);
     i2c_set_7bit_addr_mode(I2C1);
     i2c_peripheral_enable(I2C1);
 }
-
-// I2C-регистры
 
 // Записывает байт в регистр датчика
 static void reg_write(uint8_t device_address, uint8_t reg, uint8_t value)
@@ -158,8 +77,6 @@ static void reg_read(uint8_t device_address, uint8_t reg, uint8_t *buffer, size_
     i2c_transfer7(I2C1, device_address, &reg, 1, buffer, length);
 }
 
-// LSM303
-
 // Склеивает два байта в знаковое число: low — младший байт
 static int16_t bytes_to_int16(uint8_t low, uint8_t high)
 {
@@ -173,7 +90,7 @@ static int16_t mul_div(int16_t value, int32_t num, int32_t den)
 }
 
 // Определяет датчик на плате и настраивает его
-static void init_sensor(void)
+void lsm303_init(void)
 {
     // WHO_AM_I отвечает только AGR: по этому и различаем датчики
     uint8_t sensor_id = 0;
@@ -195,12 +112,12 @@ static void init_sensor(void)
 }
 
 // Читает сырые отсчёты акселерометра
-static xyz_t read_acceleration(void)
+static Lsm303Axes read_acceleration(void)
 {
     uint8_t raw_bytes[6];
     reg_read(ACC_ADDR, OUT_X_L_A | AUTO_INC, raw_bytes, 6);
 
-    xyz_t raw;
+    Lsm303Axes raw;
     // Отсчёт 12-битный и лежит в старших разрядах пары байтов
     raw.x = bytes_to_int16(raw_bytes[0], raw_bytes[1]) >> 4;
     raw.y = bytes_to_int16(raw_bytes[2], raw_bytes[3]) >> 4;
@@ -209,10 +126,10 @@ static xyz_t read_acceleration(void)
 }
 
 // Читает сырые отсчёты магнитометра
-static xyz_t read_magnetic_field(void)
+static Lsm303Axes read_magnetic_field(void)
 {
     uint8_t raw_bytes[6];
-    xyz_t raw;
+    Lsm303Axes raw;
 
     if (sensor_type == SENSOR_DLHC) {
         reg_read(MAG_ADDR, DLHC_OUT_X_H_M, raw_bytes, 6);
@@ -231,7 +148,7 @@ static xyz_t read_magnetic_field(void)
 }
 
 // Переводит сырые отсчёты акселерометра в mg
-static xyz_t convert_acceleration(xyz_t raw)
+static Lsm303Axes convert_acceleration(Lsm303Axes raw)
 {
     // У AGR единица отсчёта = 0.98 mg; у DLHC единица сразу в mg
     if (sensor_type == SENSOR_AGR) {
@@ -243,7 +160,7 @@ static xyz_t convert_acceleration(xyz_t raw)
 }
 
 // Переводит сырые отсчёты магнитометра в мГауссы
-static xyz_t convert_magnetic_field(xyz_t raw)
+static Lsm303Axes convert_magnetic_field(Lsm303Axes raw)
 {
     if (sensor_type == SENSOR_AGR) {
         // У AGR единица отсчёта = 1.5 мГ
@@ -259,82 +176,13 @@ static xyz_t convert_magnetic_field(xyz_t raw)
     return raw;
 }
 
-// CRC-16/CCITT-FALSE: полином 0x1021, начальное значение 0xFFFF.
-static uint16_t sensor_crc16(const uint8_t *payload)
+Lsm303Readings lsm303_read(void)
 {
-    uint16_t crc = 0xFFFF;
-    for (uint8_t i = 0; i < SENSOR_PAYLOAD_SIZE; i++) {
-        crc ^= (uint16_t)payload[i] << 8;
-        for (uint8_t bit = 0; bit < 8; bit++) {
-            if (crc & 0x8000) {
-                crc = (uint16_t)((crc << 1) ^ 0x1021);
-            } else {
-                crc = (uint16_t)(crc << 1);
-            }
-        }
-    }
-    return crc;
-}
+    Lsm303Axes acceleration = read_acceleration();
+    Lsm303Axes magnetic_field = read_magnetic_field();
 
-// Записывает показания и CRC младшим байтом вперёд, кодирует COBS и добавляет 0x00.
-static void sensor_frame_encode(const int16_t *values, uint8_t *frame)
-{
-    uint8_t raw[SENSOR_FRAME_RAW_SIZE];
-    for (uint8_t i = 0; i < SENSOR_VALUE_COUNT; i++) {
-        uint16_t value = (uint16_t)values[i];
-        raw[2 * i] = (uint8_t)value;
-        raw[2 * i + 1] = (uint8_t)(value >> 8);
-    }
-    uint16_t crc = sensor_crc16(raw);
-    raw[SENSOR_PAYLOAD_SIZE] = (uint8_t)crc;
-    raw[SENSOR_PAYLOAD_SIZE + 1] = (uint8_t)(crc >> 8);
-
-    // Код блока COBS равен числу следующих ненулевых байтов плюс один.
-    uint8_t code_index = 0;
-    uint8_t output = 1;
-    for (uint8_t i = 0; i < SENSOR_FRAME_RAW_SIZE; i++) {
-        if (raw[i] == 0) {
-            frame[code_index] = output - code_index;
-            code_index = output++;
-        } else {
-            frame[output++] = raw[i];
-        }
-    }
-    frame[code_index] = output - code_index;
-    frame[output] = 0;
-}
-
-// Отправляет по UART один двоичный кадр с отсчётами на каждое измерение
-int main(void)
-{
-    init_gpio();
-    init_systick();
-    init_uart();
-    init_i2c();
-
-    delay_ms(10);   // датчик готов к обмену не сразу после питания
-
-    gpio_set(GPIOE, LED_ERROR);   // горит во время настройки датчика: зависание I2C его не погасит
-    init_sensor();
-    gpio_clear(GPIOE, LED_ERROR);
-
-    while (true) {
-        xyz_t acceleration_raw = read_acceleration();
-        xyz_t magnetic_field_raw = read_magnetic_field();
-        xyz_t acceleration = convert_acceleration(acceleration_raw);
-        xyz_t magnetic_field = convert_magnetic_field(magnetic_field_raw);
-
-        int16_t values[SENSOR_VALUE_COUNT] = {
-            acceleration.x, acceleration.y, acceleration.z,
-            magnetic_field.x, magnetic_field.y, magnetic_field.z
-        };
-        uint8_t frame[SENSOR_UART_FRAME_SIZE];
-        sensor_frame_encode(values, frame);
-        for (uint8_t i = 0; i < sizeof(frame); i++) {
-            usart_send_blocking(USART1, frame[i]);
-        }
-
-        gpio_toggle(GPIOE, LED_MEASURE);
-        delay_ms(300);
-    }
+    return (Lsm303Readings) {
+        .acceleration = convert_acceleration(acceleration),
+        .magnetic_field = convert_magnetic_field(magnetic_field)
+    };
 }
