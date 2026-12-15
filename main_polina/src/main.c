@@ -10,9 +10,7 @@ int main(void)
     led_init();
     systick_init();
     uart_init();
-    lsm303_i2c_init();
 
-    delay_ms(10);   // датчик готов к обмену не сразу после питания
     led_sensor_init_begin();
     lsm303_init();
     led_sensor_init_end();

@@ -1,4 +1,5 @@
 #include "lsm303.h"
+#include "systick.h"
 
 #include <stddef.h>
 
@@ -43,7 +44,7 @@ typedef enum { SENSOR_DLHC, SENSOR_AGR } sensor_type_t;
 static sensor_type_t sensor_type = SENSOR_DLHC;   // lsm303_init заменит по ответу WHO_AM_I
 
 // Настраивает I2C1 на 100 кГц
-void lsm303_i2c_init(void)
+static void i2c_init(void)
 {
     rcc_periph_clock_enable(RCC_GPIOB);
 
@@ -92,6 +93,9 @@ static int16_t mul_div(int16_t value, int32_t num, int32_t den)
 // Определяет датчик на плате и настраивает его
 void lsm303_init(void)
 {
+    i2c_init();
+    delay_ms(10);   // датчик готов к обмену не сразу после питания
+
     // WHO_AM_I отвечает только AGR: по этому и различаем датчики
     uint8_t sensor_id = 0;
     reg_read(MAG_ADDR, AGR_WHO_AM_I_M, &sensor_id, 1);
@@ -111,78 +115,55 @@ void lsm303_init(void)
     }
 }
 
-// Читает сырые отсчёты акселерометра
+// Читает ускорение в mg
 static Lsm303Axes read_acceleration(void)
 {
     uint8_t raw_bytes[6];
     reg_read(ACC_ADDR, OUT_X_L_A | AUTO_INC, raw_bytes, 6);
 
-    Lsm303Axes raw;
+    Lsm303Axes acceleration;
     // Отсчёт 12-битный и лежит в старших разрядах пары байтов
-    raw.x = bytes_to_int16(raw_bytes[0], raw_bytes[1]) >> 4;
-    raw.y = bytes_to_int16(raw_bytes[2], raw_bytes[3]) >> 4;
-    raw.z = bytes_to_int16(raw_bytes[4], raw_bytes[5]) >> 4;
-    return raw;
+    acceleration.x = bytes_to_int16(raw_bytes[0], raw_bytes[1]) >> 4;
+    acceleration.y = bytes_to_int16(raw_bytes[2], raw_bytes[3]) >> 4;
+    acceleration.z = bytes_to_int16(raw_bytes[4], raw_bytes[5]) >> 4;
+
+    // У AGR единица отсчёта = 0.98 mg; у DLHC единица сразу в mg
+    if (sensor_type == SENSOR_AGR) {
+        acceleration.x = mul_div(acceleration.x, 98, 100);
+        acceleration.y = mul_div(acceleration.y, 98, 100);
+        acceleration.z = mul_div(acceleration.z, 98, 100);
+    }
+    return acceleration;
 }
 
-// Читает сырые отсчёты магнитометра
+// Читает магнитное поле в мГауссах
 static Lsm303Axes read_magnetic_field(void)
 {
     uint8_t raw_bytes[6];
-    Lsm303Axes raw;
 
     if (sensor_type == SENSOR_DLHC) {
         reg_read(MAG_ADDR, DLHC_OUT_X_H_M, raw_bytes, 6);
-        // У DLHC байты осей идут в порядке X, Z, Y
-        raw.x = bytes_to_int16(raw_bytes[1], raw_bytes[0]);
-        raw.z = bytes_to_int16(raw_bytes[3], raw_bytes[2]);
-        raw.y = bytes_to_int16(raw_bytes[5], raw_bytes[4]);
-    } else {
-        reg_read(MAG_ADDR, AGR_OUTX_L_REG_M, raw_bytes, 6);
-        raw.x = bytes_to_int16(raw_bytes[0], raw_bytes[1]);
-        raw.y = bytes_to_int16(raw_bytes[2], raw_bytes[3]);
-        raw.z = bytes_to_int16(raw_bytes[4], raw_bytes[5]);
+        // Порядок осей X, Z, Y. В диапазоне ±1.3 Гс чувствительность 1100 отсчётов/Гс по X и Y, 980 по Z.
+        return (Lsm303Axes) {
+            .x = mul_div(bytes_to_int16(raw_bytes[1], raw_bytes[0]), 1000, 1100),
+            .y = mul_div(bytes_to_int16(raw_bytes[5], raw_bytes[4]), 1000, 1100),
+            .z = mul_div(bytes_to_int16(raw_bytes[3], raw_bytes[2]), 1000, 980)
+        };
     }
 
-    return raw;
-}
-
-// Переводит сырые отсчёты акселерометра в mg
-static Lsm303Axes convert_acceleration(Lsm303Axes raw)
-{
-    // У AGR единица отсчёта = 0.98 mg; у DLHC единица сразу в mg
-    if (sensor_type == SENSOR_AGR) {
-        raw.x = mul_div(raw.x, 98, 100);
-        raw.y = mul_div(raw.y, 98, 100);
-        raw.z = mul_div(raw.z, 98, 100);
-    }
-    return raw;
-}
-
-// Переводит сырые отсчёты магнитометра в мГауссы
-static Lsm303Axes convert_magnetic_field(Lsm303Axes raw)
-{
-    if (sensor_type == SENSOR_AGR) {
-        // У AGR единица отсчёта = 1.5 мГ
-        raw.x = mul_div(raw.x, 3, 2);
-        raw.y = mul_div(raw.y, 3, 2);
-        raw.z = mul_div(raw.z, 3, 2);
-    } else {
-        // У DLHC в диапазоне ±1.3 Гс: 1100 мГ по X и Y, 980 по Z
-        raw.x = mul_div(raw.x, 1000, 1100);
-        raw.y = mul_div(raw.y, 1000, 1100);
-        raw.z = mul_div(raw.z, 1000, 980);
-    }
-    return raw;
+    reg_read(MAG_ADDR, AGR_OUTX_L_REG_M, raw_bytes, 6);
+    // У AGR единица отсчёта = 1.5 мГ
+    return (Lsm303Axes) {
+        .x = mul_div(bytes_to_int16(raw_bytes[0], raw_bytes[1]), 3, 2),
+        .y = mul_div(bytes_to_int16(raw_bytes[2], raw_bytes[3]), 3, 2),
+        .z = mul_div(bytes_to_int16(raw_bytes[4], raw_bytes[5]), 3, 2)
+    };
 }
 
 Lsm303Readings lsm303_read(void)
 {
-    Lsm303Axes acceleration = read_acceleration();
-    Lsm303Axes magnetic_field = read_magnetic_field();
-
-    return (Lsm303Readings) {
-        .acceleration = convert_acceleration(acceleration),
-        .magnetic_field = convert_magnetic_field(magnetic_field)
-    };
+    Lsm303Readings readings;
+    readings.acceleration = read_acceleration();
+    readings.magnetic_field = read_magnetic_field();
+    return readings;
 }

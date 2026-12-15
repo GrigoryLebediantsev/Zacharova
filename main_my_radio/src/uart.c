@@ -6,13 +6,9 @@
 #include <libopencm3/stm32/rcc.h>
 #include <libopencm3/stm32/usart.h>
 
-// Одно место остаётся свободным для различения пустой и полной очереди
-enum { QUEUE_SIZE = 8 };
-
-// Очередь показаний: прерывание пишет в head, основной цикл читает из tail
-static volatile SensorPayload messages[QUEUE_SIZE];
-static volatile uint8_t head = 0;
-static volatile uint8_t tail = 0;
+// Прерывание записывает показания только в свободное место.
+static volatile SensorPayload pending_payload;
+static volatile bool payload_ready = false;
 static SensorFrame frame;
 static uint8_t frame_length = 0;
 
@@ -37,24 +33,23 @@ void uart_init(void)
 
 bool uart_read(SensorPayload *payload)
 {
-    if (head == tail) {
+    if (!payload_ready) {
         return false;
     }
-    *payload = messages[tail];
-    tail = (tail + 1u) % QUEUE_SIZE;
+    *payload = pending_payload;
+    payload_ready = false;
     return true;
 }
 
-// Проверяет кадр UART и сохраняет в очереди только показания
-static void enqueue_frame(void)
+// Сохраняет показания из корректного кадра, если место свободно.
+static void save_frame(void)
 {
     SensorPayload payload;
-    uint8_t next = (head + 1u) % QUEUE_SIZE;
-    if (next == tail || !sensor_frame_decode(&frame, &payload)) {
+    if (payload_ready || !sensor_frame_decode(&frame, &payload)) {
         return;
     }
-    messages[head] = payload;
-    head = next;
+    pending_payload = payload;
+    payload_ready = true;
     led_uart_received();
 }
 
@@ -83,7 +78,7 @@ void usart2_isr(void)
 
     frame.bytes[frame_length++] = byte;
     if (frame_length == sizeof(frame.bytes)) {
-        enqueue_frame();
+        save_frame();
         frame_length = 0;
     }
 }
