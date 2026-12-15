@@ -5,29 +5,34 @@
 
 #let at(x, y, body) = place(top + left, dx: x, dy: y, body)
 
-#let title-sheet = page(width: 210mm, height: 297mm, margin: 0pt)[
+#let title-sheet = page(width: 210mm, height: 297mm, margin: report-margins)[
   #set par(leading: 5pt, first-line-indent: 0pt, justify: false)
-  #set text(hyphenate: false)
-  #at(24mm, 20mm, box(width: 177mm, align(center, text(10pt)[
-    МИНИСТЕРСТВО ОБРАЗОВАНИЯ И НАУКИ РОССИЙСКОЙ ФЕДЕРАЦИИ #linebreak()
-    ФГБОУ ВО РЯЗАНСКИЙ ГОСУДАРСТВЕННЫЙ РАДИОТЕХНИЧЕСКИЙ УНИВЕРСИТЕТ #linebreak()
-    ФАКУЛЬТЕТ АВТОМАТИКИ И ИНФОРМАЦИОННЫХ ТЕХНОЛОГИЙ В УПРАВЛЕНИИ #linebreak()
-    КАФЕДРА ИНФОРМАЦИОННО-ИЗМЕРИТЕЛЬНОЙ И БИОМЕДИЦИНСКОЙ ТЕХНИКИ
-  ])))
-  #at(24mm, 89mm, box(width: 177mm, align(center)[
-    #text(16pt, weight: "bold", upper(topic.replace(" передачи ", " передачи\n")))
-    #v(5mm)
-    #text(14pt)[Пояснительная записка]
-    #v(2mm)
-    Курсовой проект по дисциплине «Телеметрия»
-  ]))
-  #at(104mm, 164mm, box(width: 96mm)[
+  #set text(font: "Times New Roman", size: 12pt, hyphenate: false)
+  #align(center)[
+    Министерство науки и высшего образования Российской Федерации #linebreak()
+    ФЕДЕРАЛЬНОЕ ГОСУДАРСТВЕННОЕ БЮДЖЕТНОЕ #linebreak()
+    ОБРАЗОВАТЕЛЬНОЕ УЧРЕЖДЕНИЕ ВЫСШЕГО ОБРАЗОВАНИЯ #linebreak()
+    «РЯЗАНСКИЙ ГОСУДАРСТВЕННЫЙ РАДИОТЕХНИЧЕСКИЙ #linebreak()
+    УНИВЕРСИТЕТ ИМЕНИ В.#sym.space.nobreak Ф. УТКИНА» #linebreak()
+    (ФГБОУ ВО «РГРТУ»)
+    #v(3mm)
+    Факультет автоматики и информационных технологий в управлении #linebreak()
+    Кафедра информационно-измерительной и биомедицинской техники
+  ]
+  #place(top + center, dy: 81mm, align(center)[
+    #text(14pt, weight: "bold")[ПОЯСНИТЕЛЬНАЯ ЗАПИСКА] #linebreak()
+    к курсовому проекту по дисциплине «Телеметрия»
+    #v(4mm)
+    на тему #linebreak()
+    #text(14pt, weight: "bold", upper(topic.replace(" передачи ", " передачи\n")))
+  ])
+  #at(74mm, 144mm, block(width: 81mm)[
     Выполнил студент гр 333 #linebreak()
     Лебедянцев Г. А. #linebreak()
     Проверила доцент кафедры ИИБМТ #linebreak()
     Захарова Е. А.
   ])
-  #at(24mm, 270mm, box(width: 177mm, align(center)[Рязань 2026]))
+  #place(bottom + center)[Рязань 2026]
 ]
 
 #let report-heading(title, outlined: true) = align(center,
