@@ -1,9 +1,11 @@
 #import "layout.typ": *
+#import "sources.typ": source-ref, source-list
 
 #set document(title: topic, author: "Лебедянцев Григорий Александрович")
 #set text(font: "Times New Roman", size: 12pt, lang: "ru", region: "RU",
   top-edge: 0.8em, bottom-edge: -0.2em)
-#set par(justify: true, first-line-indent: (amount: 15mm, all: true), leading: 0.5em, spacing: 0.5em)
+#set par(justify: true, first-line-indent: (amount: paragraph-indent, all: true),
+  leading: 0.5em, spacing: 0.5em)
 #set heading(numbering: "1.1")
 #show heading: set text(hyphenate: false)
 #show heading.where(level: 1): set text(14pt, weight: "bold")
@@ -11,8 +13,10 @@
 #show heading.where(level: 1): set block(above: 9mm, below: 9mm, sticky: true)
 #show heading.where(level: 2): set block(above: 9mm, below: 9mm, sticky: true)
 #show heading: set par(first-line-indent: 0pt, justify: false)
+#show heading.where(numbering: "1.1"): it => pad(left: paragraph-indent, it)
 #show figure: set par(first-line-indent: 0pt, justify: false)
-#show figure.caption: set text(size: 11pt)
+#show figure.caption: set text(size: 12pt, hyphenate: false)
+#show figure.caption: set par(leading: 0pt)
 #show figure.caption: set align(center)
 #show figure.where(kind: table): set figure.caption(position: top)
 #show figure.caption.where(kind: table): set align(left)
@@ -24,66 +28,77 @@
 #show table: set text(size: 11pt)
 #show table: set par(first-line-indent: 0pt, justify: false, leading: 3pt)
 #set table(inset: (x: 2mm, y: 1.4mm), stroke: 0.5pt)
-#show raw: set text(font: "DejaVu Sans Mono", size: 10pt)
 #set math.equation(numbering: "(1)")
+#show math.equation.where(block: true): set block(above: 18pt, below: 18pt)
 #show outline: set par(first-line-indent: 0pt, leading: 4pt, justify: false)
 #show outline.entry: set block(above: 2.2mm, below: 0mm)
 #show outline.entry: set text(hyphenate: false)
 
 #title-sheet
 #set page(width: 210mm, height: 297mm,
-  margin: (left: 25mm, right: 10mm, top: 20mm, bottom: 20mm),
-  numbering: "1", number-align: center + bottom,
+  margin: report-margins,
+  footer: context align(center, move(dx: (report-margins.right - report-margins.left) / 2,
+    text(12pt, str(counter(page).get().first())),
+  )),
 )
-#align(center)[#heading(numbering: none, outlined: false)[Содержание]]
-#outline(title: none, indent: 7mm)
+#report-heading([Содержание], outlined: false)
+#outline(title: none, indent: 12pt)
 
 #pagebreak()
-#align(center)[#heading(numbering: none, outlined: false)[Обозначения и сокращения]]
+#report-heading([Перечень сокращений и обозначений])
+
+В настоящем отчёте применяют следующие сокращения и обозначения.
+
 #block[
-  #set text(size: 11pt)
-  #set par(first-line-indent: 0pt, leading: 3pt, justify: false)
-  #grid(columns: (45mm, 1fr), row-gutter: 1.1mm,
-    [$a_x$, $a_y$, $a_z$], [Составляющие ускорения по трём осям],
-    [$m_x$, $m_y$, $m_z$], [Составляющие магнитной индукции по трём осям],
-    [ACK], [Подтверждение приёма радиопакета],
-    [CE], [Сигнал разрешения работы радиомодуля],
-    [CRC], [Циклический избыточный код (контрольная сумма)],
-    [CSN], [Сигнал выбора радиомодуля, активный низким уровнем],
-    [DD1–DD4], [Позиционные обозначения интегральных микросхем],
-    [GND], [Общий провод],
-    [LD4–LD6, VD1], [Позиционные обозначения светодиодов],
-    [CRC-16/CCITT-FALSE], [Алгоритм вычисления 16-битной контрольной суммы кадра UART],
-    [MAX_RT], [Флаг исчерпания числа повторов радиопередачи],
-    [MISO], [Линия данных от ведомого устройства к ведущему],
-    [MOSI], [Линия данных от ведущего устройства к ведомому],
-    [PA, PB, PC], [Обозначения портов A, B и C микроконтроллера],
-    [RMII], [Сокращённый интерфейс между контроллером и физическим уровнем Ethernet],
-    [RS‑232], [Стандарт электрических уровней последовательного интерфейса],
-    [RX, TX], [Приём и передача соответственно],
-    [SCK], [Линия тактового сигнала SPI],
-    [SPI], [Последовательный периферийный интерфейс],
-    [ST-LINK], [Встроенный программатор-отладчик платы Discovery],
-    [TX_DS], [Флаг успешной отправки радиопакета],
-    [UART], [Универсальный асинхронный приёмопередатчик],
-    [USART], [Универсальный синхронно-асинхронный приёмопередатчик],
-    [STATUS], [Регистр состояния радиомодуля],
-    [W_TX_PAYLOAD], [Команда записи полезной нагрузки в передатчик],
-    [VCC], [Вывод питания радиомодуля],
-    [X1–X4], [Позиционные обозначения разъёмов],
-    [8N1], [Восемь бит данных, без бита чётности, один стоповый бит],
-    [ПО], [Программное обеспечение],
-    [$t$], [Длительность кадра UART],
-    [$N$], [Число байтов кадра],
-    [$k$], [Число битовых интервалов на байт],
-    [$B$], [Скорость передачи UART],
+  #set par(first-line-indent: 0pt, justify: false)
+  #let entries = (
+    ([8N1], [Восемь бит данных, без бита чётности, один стоповый бит]),
+    ([$a_x$, $a_y$, $a_z$], [Составляющие ускорения по трём осям]),
+    ([ACK], [Подтверждение приёма радиопакета]),
+    ([$B$], [Скорость передачи UART]),
+    ([CE], [Сигнал разрешения работы радиомодуля]),
+    ([CRC], [Циклический избыточный код (контрольная сумма)]),
+    ([CRC-16/CCITT-FALSE], [Алгоритм вычисления 16-битной CRC кадра UART]),
+    ([CSN], [Сигнал выбора радиомодуля, активный низким уровнем]),
+    ([DD1–DD4], [Позиционные обозначения интегральных микросхем]),
+    ([GND], [Общий провод]),
+    ([$k$], [Число битовых интервалов на байт]),
+    ([LD4–LD6], [Позиционные обозначения светодиодов макета]),
+    ([$m_x$, $m_y$, $m_z$], [Составляющие магнитной индукции по трём осям]),
+    ([MAX_RT], [Флаг исчерпания числа повторов радиопередачи]),
+    ([MISO], [Линия данных от ведомого устройства к ведущему]),
+    ([MOSI], [Линия данных от ведущего устройства к ведомому]),
+    ([$N$], [Число байтов кадра]),
+    ([PA, PB, PC], [Обозначения портов A, B и C микроконтроллера]),
+    ([RMII], [Сокращённый интерфейс к физическому уровню Ethernet]),
+    ([RS‑232], [Стандарт уровней сигналов последовательной связи]),
+    ([RX], [Приём]),
+    ([SCK], [Линия тактового сигнала SPI]),
+    ([SPI], [Последовательный периферийный интерфейс]),
+    ([STATUS], [Регистр состояния радиомодуля]),
+    ([ST-LINK], [Встроенный программатор-отладчик платы Discovery]),
+    ([$t$], [Длительность кадра UART]),
+    ([TX], [Передача]),
+    ([TX_DS], [Флаг успешной отправки радиопакета]),
+    ([UART], [Универсальный асинхронный приёмопередатчик]),
+    ([USART], [Универсальный синхронно-асинхронный приёмопередатчик]),
+    ([VCC], [Вывод питания радиомодуля]),
+    ([VD1], [Позиционное обозначение светодиода проектируемой платы]),
+    ([W_TX_PAYLOAD], [Команда записи полезной нагрузки в передатчик]),
+    ([X1–X4], [Позиционные обозначения разъёмов]),
+    ([ПО], [Программное обеспечение]),
   )
+  #grid(columns: (47mm, 1fr), row-gutter: 6pt,
+    ..entries.map(((term, description)) => (term, [— #description])).flatten())
 ]
 
 #pagebreak()
-#heading(numbering: none)[Введение]
+#report-heading([Введение])
 
-Курсовой проект по дисциплине «Телеметрия» на тему «#topic» выполнен на основании задания от 4 сентября 2026 г. Цель работы — разработать корпус подсистемы и программное обеспечение для передачи телеметрических показаний по радиоканалу. В проекте использована ранее разработанная печатная плата. Программное обеспечение проверено на отладочном макете.
+Курсовой проект по дисциплине «Телеметрия» на тему «#topic» выполнен на основании задания от 4 сентября 2026 г.~#source-ref(<course-task>). Для передачи показаний с подвижной части робота на внешний приёмник необходимо согласовать формат данных источника с радиоканалом и обеспечить размещение платы и доступ к её разъёмам.
+
+Цель работы — разработать корпус подсистемы и программное обеспечение для передачи телеметрических показаний по радиоканалу. Исходными данными служили ранее разработанные электрическая схема, чертёж и модель печатной платы, а также заданная конфигурация отладочного макета на STM32F4 Discovery и nRF24L01. В рамках проекта выполнены компоновка корпуса по модели платы, разработка обработки кадров UART с передачей по радио и проверка этого тракта на макете.
 
 #include "content.typ"
+#source-list
 #include "appendices.typ"

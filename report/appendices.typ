@@ -1,4 +1,4 @@
-#import "layout.typ": appendix, appendix-heading, sheet-number, source-sheet
+#import "layout.typ": appendix, appendix-heading, report-width, sheet-number, source-sheet
 
 #pagebreak()
 #show <appendix-a>: it => appendix-heading("А", [Конструкторская документация])
@@ -60,88 +60,53 @@
 )
 #let source-listing(files) = {
   set par(first-line-indent: 0pt, justify: false, leading: 0pt, spacing: 0pt)
-  show raw: set text(font: "DejaVu Sans Mono", size: 11pt)
-  let number = 0
-  for name in files {
-    block(above: 4mm, below: 2mm, sticky: true, text(weight: "bold", raw(name)))
-    let source = read("../main_my_radio/src/" + name).replace("\r\n", "\n")
-    for row in source.trim("\n", at: end, repeat: false).split("\n") {
-      number += 1
-      let characters = row.clusters()
-      let length = characters.len()
-      // Ширина колонки 166 мм допускает 71 знак; оставляем запас на маркер.
-      let chunks = if length == 0 { ("",) } else {
-        range(0, length, step: 68).map(start => characters.slice(start, calc.min(start + 68, length)).join())
+  let font-size = 12pt
+  let line-height = 1.5 * font-size
+  let number-width = 10mm
+  let column-gap = 1mm
+  let code-width = report-width - number-width - column-gap
+  show raw: set text(font: "Times New Roman", size: font-size)
+
+  context {
+    let number = 0
+    for name in files {
+      block(above: 4mm, below: 2mm, sticky: true, raw(name))
+      let source = read("../main_my_radio/src/" + name).replace("\r\n", "\n")
+      for row in source.trim("\n", at: end, repeat: false).split("\n") {
+        number += 1
+        let chunks = if row == "" { ("",) } else { () }
+        let characters = row.clusters()
+        let start = 0
+        while start < characters.len() {
+          let end = characters.len()
+          let chunk = characters.slice(start, end).join()
+          if measure(raw(chunk)).width > code-width {
+            // Найти самый длинный фрагмент, который помещается в колонку.
+            let fits = start + 1
+            let overflows = end
+            while overflows - fits > 1 {
+              let middle = calc.floor((fits + overflows) / 2)
+              if measure(raw(characters.slice(start, middle).join())).width <= code-width {
+                fits = middle
+              } else {
+                overflows = middle
+              }
+            }
+            end = fits
+            chunk = characters.slice(start, end).join()
+          }
+          chunks.push(chunk)
+          start = end
+        }
+        block(below: 0pt, above: 0pt, breakable: false, grid(
+          columns: (number-width, code-width), column-gutter: column-gap, row-gutter: 0pt,
+          ..chunks.enumerate().map(((part, chunk)) => (
+            box(height: line-height, align(right, raw(if part == 0 { str(number) } else { "↳" }))),
+            box(height: line-height, raw(chunk)),
+          )).flatten(),
+        ))
       }
-      block(below: 0pt, above: 0pt, breakable: false, grid(
-        columns: (10mm, 1fr), column-gutter: 1mm, row-gutter: 0pt,
-        ..chunks.enumerate().map(((part, chunk)) => (
-          box(height: 12.5pt, align(right, raw(if part == 0 { str(number) } else { "↳" }))),
-          box(height: 12.5pt, raw(chunk)),
-        )).flatten(),
-      ))
     }
   }
 }
 #source-listing(source-files)
-
-#pagebreak()
-#heading(numbering: none)[Ссылочные нормативные документы]
-
-#table(
-  columns: (1.45fr, 1fr),
-  table.header(
-    [Обозначение документа, на который дана ссылка],
-    [Номер раздела, приложения документа, в котором дана ссылка],
-  ),
-  [ГОСТ 2.301–68], [Приложение А],
-  [ГОСТ 2.303–68], [Текстовые листы],
-  [ГОСТ 2.702–75], [1.1],
-  [ГОСТ 7.32–2017], [Обозначения и сокращения, библиография],
-  [ГОСТ 11650–80], [2.1, приложение А],
-  [ГОСТ 26996–86], [2.1, приложение А],
-  [ГОСТ Р 2.102–2023], [Титульный лист],
-  [ГОСТ Р 2.104–2023], [Титульный лист и текстовые листы],
-  [ГОСТ Р 2.105–2019], [Титульный лист и текстовые листы, приложения А, Б],
-  [ГОСТ Р 2.106–2019], [Текстовые листы],
-  [ГОСТ Р 2.109–2023], [2.2],
-  [ГОСТ Р 2.201–2023], [Титульный лист],
-)
-
-#pagebreak()
-#heading(numbering: none)[Ссылочные документы]
-
-#table(
-  columns: (1.75fr, 1fr),
-  table.header(
-    [Обозначение и наименование документа, на который дана ссылка],
-    [Номер раздела, приложения документа, в котором дана ссылка],
-  ),
-  [РГША.735224.000 Подсистема передачи телеметрического сигнала робота-ассистента. Электрическая схема, перечень элементов, лист связей], [1.1, 1.2, приложение А],
-  [РГША.735224.000 Сборка. Сборочный чертёж], [2.1, 2.2, приложение А],
-  [РГША.735224.000 Сборка. Спецификация], [2.1, 2.2, приложение А],
-  [РГША.735224.001 Крышка нижняя. Чертёж детали], [2.1, приложение А],
-  [РГША.735224.002 Крышка верхняя. Чертёж детали], [2.1, 2.2, приложение А],
-  [РГША.735224.003 Плата. Чертёж платы], [2.1, 2.2, приложение А],
-)
-
-#pagebreak()
-#heading(numbering: none)[Библиография]
-
-#block[
-  #set par(first-line-indent: 0pt)
-  #metadata(none) <st-mcu>
-  [1] STMicroelectronics. STM32F405xx, STM32F407xx. Datasheet DS8626. #link("https://www.st.com/resource/en/datasheet/stm32f407vg.pdf")[Документация изготовителя].
-
-  #metadata(none) <nordic>
-  [2] Nordic Semiconductor. nRF24L01 Single Chip 2.4 GHz Transceiver. Product Specification, Revision 2.0.
-
-  #metadata(none) <maxim>
-  [3] Texas Instruments. MAX3232. Multichannel RS-232 Line Driver and Receiver. #link("https://www.ti.com/lit/ds/symlink/max3232.pdf")[Документация изготовителя].
-
-  #metadata(none) <microchip>
-  [4] Microchip Technology. LAN8720A, LAN8720Ai. Small Footprint RMII 10/100 Ethernet Transceiver. #link("https://www.microchip.com/en-us/product/LAN8720A")[Документация изготовителя].
-
-  #metadata(none) <discovery>
-  [5] STMicroelectronics. Discovery kit with STM32F407VG MCU. User manual UM1472. #link("https://www.st.com/resource/en/user_manual/dm00039084-stm32f4discovery-kit-with-stm32f407vg-mcu-stmicroelectronics.pdf")[Документация изготовителя].
-]
