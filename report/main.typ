@@ -31,18 +31,14 @@
 #show outline.entry: set text(hyphenate: false)
 
 #title-sheet
-#page(width: 210mm, height: 297mm,
-  margin: (left: 24mm, right: 9mm, top: 15mm, bottom: 55mm),
-  background: text-sheet(first: true),
-)[
-  #align(center)[#heading(numbering: none, outlined: false)[Содержание]]
-  #outline(title: none, indent: 7mm)
-]
-
 #set page(width: 210mm, height: 297mm,
-  margin: (left: 24mm, right: 9mm, top: 15mm, bottom: 30mm),
-  background: text-sheet(),
+  margin: (left: 25mm, right: 10mm, top: 20mm, bottom: 20mm),
+  numbering: "1", number-align: center + bottom,
 )
+#align(center)[#heading(numbering: none, outlined: false)[Содержание]]
+#outline(title: none, indent: 7mm)
+
+#pagebreak()
 #align(center)[#heading(numbering: none, outlined: false)[Обозначения и сокращения]]
 #block[
   #set text(size: 11pt)
