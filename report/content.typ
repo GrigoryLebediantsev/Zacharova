@@ -14,7 +14,7 @@
 Состав проектируемого устройства и связи между узлами показаны на рисунке #ref(<fig-structure>, supplement: none). Пунктиром обозначены предусмотренные аппаратные подключения RS‑232 и Ethernet. Линии показывают основные связи узлов. Полный состав цепей приведён на принципиальной схеме.
 
 #figure(
-  image("../measurement/structural_scheme_spi.png", width: report-width),
+  image("../measurement/structural_scheme_spi.svg", width: report-width),
   kind: image,
   caption: [Структурная схема проектируемого устройства],
 ) <fig-structure>
@@ -40,7 +40,30 @@ MAX3232 (DD2) согласует уровни RS‑232 на стороне X2 с
 ) <fig-functions>
 
 #pagebreak()
-= Разработка корпуса
+= Печатная плата и разработка корпуса
+
+== Топология печатной платы
+
+Печатная плата подсистемы разработана ранее в Altium Designer. На рисунке #ref(<fig-pcb-layers>, supplement: none) показаны верхний и нижний слои металлизации. Оба изображения приведены в одном масштабе и в одной ориентации, чтобы можно было сопоставить дорожки и переходные отверстия. При проектировании корпуса по модели платы определены положения креплений и проёмов под разъёмы.
+
+#let pcb-layer(path) = block(width: 80mm, height: 94mm, clip: true,
+  place(top + left, dy: 1mm, image(path, width: 80mm)),
+)
+
+#figure(
+  grid(
+    columns: (80mm, 80mm),
+    column-gutter: 5mm,
+    row-gutter: 2mm,
+    align: center,
+    pcb-layer("../documentation/Composite Drawing.pdf"),
+    pcb-layer("../documentation/Composite Drawing bottom.pdf"),
+    [а) Верхний слой],
+    [б) Нижний слой],
+  ),
+  kind: image,
+  caption: [Верхний и нижний слои металлизации печатной платы],
+) <fig-pcb-layers>
 
 == Состав и размеры
 
@@ -93,6 +116,13 @@ MAX3232 (DD2) согласует уровни RS‑232 на стороне X2 с
   caption: [Подключение STM32F4 Discovery и nRF24L01],
 ) <fig-bench>
 
+Внешний вид собранного макета показан на рисунке #ref(<fig-device-photo>, supplement: none).
+
+#figure(
+  image("../documentation/device_photo", format: "jpg", width: 115mm),
+  caption: [Собранный макет на плате STM32F4 Discovery с радиомодулем nRF24L01],
+) <fig-device-photo>
+
 Программа написана на C (C11). Для сборки использованы CMake и компилятор Arm GNU Toolchain, для доступа к периферии — библиотека libopencm3. Запись прошивки предусмотрена через OpenOCD и встроенный ST-LINK. Полный листинг собственных исходных файлов приведён в приложении #link(<appendix-b>)[Б].
 
 == Обработка и отправка кадра
@@ -102,7 +132,7 @@ MAX3232 (DD2) согласует уровни RS‑232 на стороне X2 с
 Основной цикл считывает готовую нагрузку, освобождает буфер и запускает радиопередачу. При подтверждении переключается зелёный светодиод LD4. При исчерпании повторов или превышении времени ожидания очищается очередь передатчика и переключается красный светодиод LD5. В программе задано до 10 повторов. Программный предел ожидания состояния — 100 мс. Алгоритм показан на рисунке #ref(<fig-algorithm>, supplement: none).
 
 #figure(
-  image("../measurement/algorithm_compact.png", width: report-width),
+  image("../measurement/algorithm_compact.svg", width: report-width),
   kind: image,
   caption: [Приём кадра и отправка полезной нагрузки],
 ) <fig-algorithm>
@@ -147,10 +177,7 @@ $ t = (N dot k) / B = (16 dot 10) / 9600 "с" approx "16,7" "мс". $ <eq-uart>
 Цифровые сигналы UART и SPI записаны с помощью логического анализатора Analog Discovery в WaveForms. На рисунке #ref(<fig-uart>, supplement: none) приведён захват кадра UART. Декодированные стартовые байты, поля данных и контрольная сумма сведены в таблицу #ref(<tab-uart>, supplement: none).
 
 #figure(
-  block(width: report-width, height: 14.14mm, clip: true,
-    place(top + left, image("../measurement/uart_package.png",
-      width: report-width, height: 123.875mm * (report-width / 175mm))),
-  ),
+  image("../measurement/uart_package.png", width: report-width),
   caption: [Захват UART с началом кадра AA 55 и данными],
 ) <fig-uart>
 
