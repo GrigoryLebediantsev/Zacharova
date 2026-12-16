@@ -1,8 +1,8 @@
 #import "layout.typ": at
 
-#let node(x, y, width, height, body) = at(x, y,
+#let node(x, y, width, height, body, weight: 0.6pt) = at(x, y,
   box(width: width, height: height,
-    stroke: 0.6pt + black,
+    stroke: weight + black,
     inset: 1mm,
     align(center + horizon, text(11pt, body)),
   ),
@@ -24,6 +24,16 @@
   #set par(first-line-indent: 0pt, justify: false, leading: 3pt)
   #body
 ]))
+
+#let system-overview = canvas(74mm, {
+  node(48mm, 0mm, 74mm, 16mm, [Измерительный модуль\ Датчик движения])
+  connect(85mm, 16mm, 0mm, 13mm)
+  diagram-label(89mm, 20mm, [UART, 9600 бод])
+  node(48mm, 29mm, 74mm, 16mm, [Подсистема передачи\ STM32F407 и nRF24L01], weight: 1.2pt)
+  connect(85mm, 45mm, 0mm, 13mm)
+  diagram-label(89mm, 49mm, [Радиоканал, 2,4 ГГц])
+  node(48mm, 58mm, 74mm, 16mm, [Приёмное устройство\ Отображение показаний])
+})
 
 #let functions = canvas(61mm, {
   node(0mm, 0mm, 46mm, 16mm, [Источник показаний])

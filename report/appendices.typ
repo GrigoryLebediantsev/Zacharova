@@ -65,7 +65,7 @@
   let number-width = 10mm
   let column-gap = 1mm
   let code-width = report-width - number-width - column-gap
-  show raw: set text(font: "Times New Roman", size: font-size)
+  show raw: set text(font: ("Consolas", "Menlo"), size: font-size)
 
   context {
     let number = 0
@@ -93,6 +93,12 @@
               }
             }
             end = fits
+            while end > start and characters.at(end - 1) != " " {
+              end -= 1
+            }
+            if end == start or characters.slice(start, end).join().trim() == "" {
+              end = fits
+            }
             chunk = characters.slice(start, end).join()
           }
           chunks.push(chunk)

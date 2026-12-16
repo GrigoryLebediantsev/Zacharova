@@ -27,10 +27,13 @@
     #text(14pt, weight: "bold", upper(topic.replace(" передачи ", " передачи\n")))
   ])
   #at(74mm, 144mm, block(width: 81mm)[
-    Выполнил студент гр 333 #linebreak()
-    Лебедянцев Г. А. #linebreak()
+    Выполнил студент группы 333 #linebreak()
+    #v(2mm)
+    #box(width: 31mm, height: 1pt, stroke: (bottom: 0.5pt)) #h(2mm) Лебедянцев Г. А.
+    #v(5mm)
     Проверила доцент кафедры ИИБМТ #linebreak()
-    Захарова Е. А.
+    #v(2mm)
+    #box(width: 31mm, height: 1pt, stroke: (bottom: 0.5pt)) #h(2mm) Захарова Е. А.
   ])
   #place(bottom + center)[Рязань 2026]
 ]
