@@ -13,11 +13,11 @@
     [РГША.735224.000], [Подсистема передачи телеметрического сигнала робота-ассистента. Схема], [А4, А3], sheet-number(<cad-electrical>),
     [РГША.735224.000], [Перечень элементов], [А4], sheet-number(<cad-elements>),
     [РГША.735224.000], [Принципиальная схема (лист связей)], [А4], sheet-number(<cad-links>),
+    [РГША.735224.003], [Плата], [А4], sheet-number(<cad-pcb>),
     [РГША.735224.000], [Сборка. Сборочный чертёж], [А3], sheet-number(<cad-assembly>),
     [РГША.735224.000], [Сборка. Спецификация], [А4], sheet-number(<cad-bom>),
     [РГША.735224.001], [Крышка нижняя], [А4], sheet-number(<cad-lower>),
     [РГША.735224.002], [Крышка верхняя], [А3], sheet-number(<cad-upper>),
-    [РГША.735224.003], [Плата], [А4], sheet-number(<cad-pcb>),
   ),
   caption: [Указатель листов конструкторской документации],
   kind: "appendix-table",
@@ -31,21 +31,20 @@
 #let standard-a3 = (420mm, 297mm, 1190pt, 842pt)
 #let cad-a4 = (210mm, 297mm, 598.23999pt, 844.95996pt)
 #let cad-a3 = (420mm, 297mm, 1193.59998pt, 844.95996pt)
-#let table-folio = (left: 9mm, top: 131mm)
 #let electrical = "../documentation/main.pdf"
 
 #source-sheet(electrical, 1, ..standard-a4, anchor: <cad-electrical>)
 #source-sheet(electrical, 2, ..standard-a3)
 #source-sheet(electrical, 3, ..standard-a3)
-#source-sheet(electrical, 4, ..standard-a4, folio: table-folio, anchor: <cad-elements>)
-#source-sheet(electrical, 5, ..standard-a4, folio: table-folio)
-#source-sheet(electrical, 6, ..standard-a4, folio: table-folio)
+#source-sheet(electrical, 4, ..standard-a4, anchor: <cad-elements>)
+#source-sheet(electrical, 5, ..standard-a4)
+#source-sheet(electrical, 6, ..standard-a4)
 #source-sheet(electrical, 7, ..standard-a4, anchor: <cad-links>)
+#source-sheet("../documentation/РГША.735224.003 - Плата.pdf", 1, ..cad-a4, anchor: <cad-pcb>)
 #source-sheet("../documentation/РГША.735224.000 - Сборка_чертеж.pdf", 1, ..cad-a3, anchor: <cad-assembly>)
-#source-sheet("../documentation/РГША.735224.000 - Сборка_спецификация.pdf", 1, ..cad-a4, folio: table-folio, anchor: <cad-bom>)
+#source-sheet("../documentation/РГША.735224.000 - Сборка_спецификация.pdf", 1, ..cad-a4, anchor: <cad-bom>)
 #source-sheet("../documentation/РГША.735224.001 - Крышка нижняя.pdf", 1, ..cad-a4, anchor: <cad-lower>)
 #source-sheet("../documentation/РГША.735224.002 - Крышка верхняя.pdf", 1, ..cad-a3, anchor: <cad-upper>)
-#source-sheet("../documentation/РГША.735224.003 - Плата.pdf", 1, ..cad-a4, anchor: <cad-pcb>)
 
 #show <appendix-b>: it => appendix-heading("Б", [Листинг программы])
 #appendix("Б", [Листинг программы]) <appendix-b>

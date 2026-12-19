@@ -62,22 +62,15 @@
   link(loc, str(loc.page()))
 }
 
-#let source-sheet(path, source-page, width, height, source-width, source-height, folio: (right: 9mm, top: 8mm), anchor: none) = page(
+#let source-sheet(path, source-page, width, height, source-width, source-height, anchor: none) = page(
   width: width,
   height: height,
   margin: 0pt,
   background: none,
+  footer: none,
   [
     #if anchor != none [#metadata(none)#anchor]
     #at((width - source-width) / 2, (height - source-height) / 2,
       image(path, page: source-page, width: source-width, height: source-height))
-    #context {
-      let number = text(11pt, str(counter(page).get().first()))
-      if "left" in folio {
-        at(folio.left, folio.top, number)
-      } else {
-        place(top + right, dx: -folio.right, dy: folio.top, number)
-      }
-    }
   ],
 )
