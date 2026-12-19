@@ -69,8 +69,8 @@
   diagram-label(52mm, 44mm, [GND])
   connect(36mm, 46mm, 12mm, 0mm, arrow: false)
   for (i, (pin, signal)) in (
-    ("PB13 (SPI2)", "SCK"), ("PB14 (SPI2)", "MISO"), ("PB15 (SPI2)", "MOSI"),
-    ("PC0", "CSN"), ("PC1", "CE"), ("3,3 В", "VCC"), ("GND", "GND"),
+    ("PA5 (SPI1)", "SCK"), ("PA6 (SPI1)", "MISO"), ("PB5 (SPI1)", "MOSI"),
+    ("PC2", "CSN"), ("PE7", "CE"), ("3,3 В", "VCC"), ("GND", "GND"),
   ).enumerate() {
     let y = 19mm + 6.5mm * i
     at(88mm, y, box(width: 24mm, align(right, text(10pt, pin))))

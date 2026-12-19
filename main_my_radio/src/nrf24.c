@@ -32,41 +32,55 @@ static const uint8_t MAX_RT = 0x10;   // повторы исчерпаны
 
 // Адрес и выводы радиомодуля
 static const uint8_t RADIO_ADDRESS[5] = {0xE7, 0xE7, 0xE7, 0xE7, 0xE7};
-static const uint16_t RADIO_CSN = GPIO0;   // PC0 -> CSN
-static const uint16_t RADIO_CE = GPIO1;    // PC1 -> CE
+static const uint16_t RADIO_CSN = GPIO2;   // PC2 -> CSN
+static const uint16_t RADIO_CE = GPIO7;    // PE7 -> CE
 
-// Настраивает SPI2 и выводы радиомодуля
+// Настраивает SPI1 и выводы радиомодуля
 static void radio_gpio_spi_setup(void)
 {
+    rcc_periph_clock_enable(RCC_GPIOA);
     rcc_periph_clock_enable(RCC_GPIOB);
     rcc_periph_clock_enable(RCC_GPIOC);
-    rcc_periph_clock_enable(RCC_SPI2);
+    rcc_periph_clock_enable(RCC_GPIOE);
+    rcc_periph_clock_enable(RCC_SPI1);
 
-    gpio_mode_setup(GPIOB, GPIO_MODE_AF, GPIO_PUPD_NONE, GPIO13 | GPIO14 | GPIO15);
-    gpio_set_af(GPIOB, GPIO_AF5, GPIO13 | GPIO14 | GPIO15);
-    gpio_set_output_options(GPIOB, GPIO_OTYPE_PP, GPIO_OSPEED_50MHZ, GPIO13 | GPIO14 | GPIO15);
-    gpio_mode_setup(GPIOC, GPIO_MODE_OUTPUT, GPIO_PUPD_NONE, RADIO_CSN | RADIO_CE);
-    gpio_set_output_options(GPIOC, GPIO_OTYPE_PP, GPIO_OSPEED_2MHZ, RADIO_CSN | RADIO_CE);
+    // Акселерометр Discovery разделяет с радиомодулем линии SCK и MISO.
+    gpio_set(GPIOE, GPIO3);
+    gpio_mode_setup(GPIOE, GPIO_MODE_OUTPUT, GPIO_PUPD_NONE, GPIO3);
+
     gpio_set(GPIOC, RADIO_CSN);
-    gpio_clear(GPIOC, RADIO_CE);
-    spi_set_master_mode(SPI2);
-    spi_set_baudrate_prescaler(SPI2, SPI_CR1_BR_FPCLK_DIV_16);
-    spi_set_clock_polarity_0(SPI2);
-    spi_set_clock_phase_0(SPI2);
-    spi_set_full_duplex_mode(SPI2);
-    spi_set_unidirectional_mode(SPI2);
-    spi_set_dff_8bit(SPI2);
-    spi_enable_software_slave_management(SPI2);
-    spi_set_nss_high(SPI2);
-    spi_send_msb_first(SPI2);
-    spi_enable(SPI2);
+    gpio_clear(GPIOE, RADIO_CE);
+    gpio_mode_setup(GPIOC, GPIO_MODE_OUTPUT, GPIO_PUPD_NONE, RADIO_CSN);
+    gpio_set_output_options(GPIOC, GPIO_OTYPE_PP, GPIO_OSPEED_2MHZ, RADIO_CSN);
+    gpio_mode_setup(GPIOE, GPIO_MODE_OUTPUT, GPIO_PUPD_NONE, RADIO_CE);
+    gpio_set_output_options(GPIOE, GPIO_OTYPE_PP, GPIO_OSPEED_2MHZ, RADIO_CE);
+
+    // PA5 — SCK, PA6 — MISO, PB5 — MOSI.
+    gpio_mode_setup(GPIOA, GPIO_MODE_AF, GPIO_PUPD_NONE, GPIO5 | GPIO6);
+    gpio_set_af(GPIOA, GPIO_AF5, GPIO5 | GPIO6);
+    gpio_set_output_options(GPIOA, GPIO_OTYPE_PP, GPIO_OSPEED_50MHZ, GPIO5 | GPIO6);
+    gpio_mode_setup(GPIOB, GPIO_MODE_AF, GPIO_PUPD_NONE, GPIO5);
+    gpio_set_af(GPIOB, GPIO_AF5, GPIO5);
+    gpio_set_output_options(GPIOB, GPIO_OTYPE_PP, GPIO_OSPEED_50MHZ, GPIO5);
+
+    spi_set_master_mode(SPI1);
+    spi_set_baudrate_prescaler(SPI1, SPI_CR1_BR_FPCLK_DIV_32);  // 84 МГц / 32 = 2,625 МГц
+    spi_set_clock_polarity_0(SPI1);
+    spi_set_clock_phase_0(SPI1);
+    spi_set_full_duplex_mode(SPI1);
+    spi_set_unidirectional_mode(SPI1);
+    spi_set_dff_8bit(SPI1);
+    spi_enable_software_slave_management(SPI1);
+    spi_set_nss_high(SPI1);
+    spi_send_msb_first(SPI1);
+    spi_enable(SPI1);
 }
 
 // Отправляет команду радиомодулю
 static void radio_command(uint8_t command)
 {
     gpio_clear(GPIOC, RADIO_CSN);
-    spi_xfer(SPI2, command);
+    spi_xfer(SPI1, command);
     gpio_set(GPIOC, RADIO_CSN);
 }
 
@@ -74,8 +88,8 @@ static void radio_command(uint8_t command)
 static void radio_write_register(uint8_t reg, uint8_t value)
 {
     gpio_clear(GPIOC, RADIO_CSN);
-    spi_xfer(SPI2, W_REGISTER | reg);
-    spi_xfer(SPI2, value);
+    spi_xfer(SPI1, W_REGISTER | reg);
+    spi_xfer(SPI1, value);
     gpio_set(GPIOC, RADIO_CSN);
 }
 
@@ -83,9 +97,9 @@ static void radio_write_register(uint8_t reg, uint8_t value)
 static void radio_write_address(uint8_t reg)
 {
     gpio_clear(GPIOC, RADIO_CSN);
-    spi_xfer(SPI2, W_REGISTER | reg);
+    spi_xfer(SPI1, W_REGISTER | reg);
     for (uint8_t i = 0; i < sizeof(RADIO_ADDRESS); i++) {
-        spi_xfer(SPI2, RADIO_ADDRESS[i]);
+        spi_xfer(SPI1, RADIO_ADDRESS[i]);
     }
     gpio_set(GPIOC, RADIO_CSN);
 }
@@ -94,7 +108,7 @@ static void radio_write_address(uint8_t reg)
 static uint8_t radio_status(void)
 {
     gpio_clear(GPIOC, RADIO_CSN);
-    uint8_t status = spi_xfer(SPI2, NOP);
+    uint8_t status = spi_xfer(SPI1, NOP);
     gpio_set(GPIOC, RADIO_CSN);
     return status;
 }
@@ -123,14 +137,14 @@ bool nrf24_send(const uint8_t *payload, uint8_t length)
 {
     radio_write_register(STATUS, TX_DS | MAX_RT);
     gpio_clear(GPIOC, RADIO_CSN);
-    spi_xfer(SPI2, W_TX_PAYLOAD);
+    spi_xfer(SPI1, W_TX_PAYLOAD);
     for (uint8_t i = 0; i < length; i++) {
-        spi_xfer(SPI2, payload[i]);
+        spi_xfer(SPI1, payload[i]);
     }
     gpio_set(GPIOC, RADIO_CSN);
-    gpio_set(GPIOC, RADIO_CE);
+    gpio_set(GPIOE, RADIO_CE);
     delay_ms(1);   // импульс CE длиннее минимальных 10 мкс
-    gpio_clear(GPIOC, RADIO_CE);
+    gpio_clear(GPIOE, RADIO_CE);
 
     uint32_t start = millis();
     while (millis() - start < RADIO_TIMEOUT_MS) {
