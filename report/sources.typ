@@ -2,7 +2,7 @@
 
 #let sources = (
   (<nordic>, [Nordic Semiconductor. nRF24L01 Single Chip 2.4 GHz Transceiver. Product Specification. — Revision 2.0.]),
-  (<electrical-set>, [РГША.735224.000. Подсистема передачи телеметрического сигнала робота-ассистента. Схема электрическая принципиальная, перечень элементов и лист связей. — #link(<cad-electrical>)[Приложение А].]),
+  (<electrical-set>, [РГША.735224.000. Подсистема передачи телеметрического сигнала робота-ассистента. Схема электрическая принципиальная и перечень элементов. — #link(<cad-electrical>)[Приложение А].]),
   (<gost-circuit>, [ГОСТ 2.702–75. Единая система конструкторской документации. Правила выполнения электрических схем.]),
   (<st-mcu>, [STMicroelectronics. STM32F405xx, STM32F407xx. Datasheet DS8626. — URL: #link("https://www.st.com/resource/en/datasheet/stm32f407vg.pdf") (дата обращения: 16.12.2026).]),
   (<maxim>, [Texas Instruments. MAX3232. Multichannel RS-232 Line Driver and Receiver. — URL: #link("https://www.ti.com/lit/ds/symlink/max3232.pdf") (дата обращения: 16.12.2026).]),

@@ -4,15 +4,15 @@
 #show <appendix-a>: it => appendix-heading("А", [Конструкторская документация])
 #appendix("А", [Конструкторская документация]) <appendix-a>
 
-Комплект содержит электрическую схему, перечень элементов, лист связей и документы на сборку и её составные части. Указатель первых листов приведён в таблице #link(<tab-docs>)[А.1]. Номер листа записки указан отдельно от исходного номера в основной надписи чертежа.
+Комплект содержит структурную и электрическую принципиальную схемы, перечень элементов и документы на сборку и её составные части. Указатель первых листов приведён в таблице #link(<tab-docs>)[А.1]. Номер листа записки указан отдельно от исходного номера в основной надписи чертежа.
 
 #figure(
   table(
     columns: (0.9fr, 1.65fr, 0.65fr, 0.48fr),
     table.header([Обозначение], [Наименование], [Формат], [Лист]),
-    [РГША.735224.000], [Подсистема передачи телеметрического сигнала робота-ассистента. Схема], [А4, А3], sheet-number(<cad-electrical>),
+    [РГША.735224.000], [Структурная схема], [А4], sheet-number(<cad-structural>),
+    [РГША.735224.000], [Подсистема передачи телеметрического сигнала робота-ассистента. Схема электрическая принципиальная], [А3], sheet-number(<cad-electrical>),
     [РГША.735224.000], [Перечень элементов], [А4], sheet-number(<cad-elements>),
-    [РГША.735224.000], [Принципиальная схема (лист связей)], [А4], sheet-number(<cad-links>),
     [РГША.735224.003], [Плата], [А4], sheet-number(<cad-pcb>),
     [РГША.735224.000], [Сборка. Сборочный чертёж], [А3], sheet-number(<cad-assembly>),
     [РГША.735224.000], [Сборка. Спецификация], [А4], sheet-number(<cad-bom>),
@@ -29,22 +29,20 @@
 // Формат конечного листа задаётся отдельно. Выравнивание по центру сохраняет масштаб.
 #let standard-a4 = (210mm, 297mm, 595pt, 842pt)
 #let standard-a3 = (420mm, 297mm, 1190pt, 842pt)
-#let cad-a4 = (210mm, 297mm, 598.23999pt, 844.95996pt)
-#let cad-a3 = (420mm, 297mm, 1193.59998pt, 844.95996pt)
-#let electrical = "../documentation/main.pdf"
+#let cad-a4 = (210mm, 297mm, 598.32pt, 845.04pt)
+#let cad-a3 = (420mm, 297mm, 1193.52pt, 845.04pt)
 
-#source-sheet(electrical, 1, ..standard-a4, anchor: <cad-electrical>)
-#source-sheet(electrical, 2, ..standard-a3)
-#source-sheet(electrical, 3, ..standard-a3)
-#source-sheet(electrical, 4, ..standard-a4, anchor: <cad-elements>)
-#source-sheet(electrical, 5, ..standard-a4)
-#source-sheet(electrical, 6, ..standard-a4)
-#source-sheet(electrical, 7, ..standard-a4, anchor: <cad-links>)
-#source-sheet("../documentation/РГША.735224.003 - Плата.pdf", 1, ..cad-a4, anchor: <cad-pcb>)
-#source-sheet("../documentation/РГША.735224.000 - Сборка_чертеж.pdf", 1, ..cad-a3, anchor: <cad-assembly>)
-#source-sheet("../documentation/РГША.735224.000 - Сборка_спецификация.pdf", 1, ..cad-a4, anchor: <cad-bom>)
-#source-sheet("../documentation/РГША.735224.001 - Крышка нижняя.pdf", 1, ..cad-a4, anchor: <cad-lower>)
-#source-sheet("../documentation/РГША.735224.002 - Крышка верхняя.pdf", 1, ..cad-a3, anchor: <cad-upper>)
+#source-sheet("../altium/Чертежи/Block_diagram.pdf", 1, ..standard-a4, anchor: <cad-structural>)
+#source-sheet("../altium/Чертежи/Eth.pdf", 1, ..standard-a3, anchor: <cad-electrical>)
+#source-sheet("../altium/Чертежи/Controller.pdf", 1, ..standard-a3)
+#source-sheet("../altium/Чертежи/List_of_components_1.pdf", 1, ..standard-a4, anchor: <cad-elements>)
+#source-sheet("../altium/Чертежи/List_of_components_2.pdf", 1, ..standard-a4)
+#source-sheet("../altium/Чертежи/List_of_components_3.pdf", 1, ..standard-a4)
+#source-sheet("../kompas/PDF/РГША.735224.003 - Плата.pdf", 1, ..cad-a4, anchor: <cad-pcb>)
+#source-sheet("../kompas/PDF/РГША.735224.000 - Сборка_чертеж.pdf", 1, ..cad-a3, anchor: <cad-assembly>)
+#source-sheet("../kompas/PDF/РГША.735224.000 - Сборка_спецификация.pdf", 1, ..cad-a4, anchor: <cad-bom>)
+#source-sheet("../kompas/PDF/РГША.735224.001 - Крышка нижняя.pdf", 1, ..cad-a4, anchor: <cad-lower>)
+#source-sheet("../kompas/PDF/РГША.735224.002 - Крышка верхняя.pdf", 1, ..cad-a3, anchor: <cad-upper>)
 
 #show <appendix-b>: it => appendix-heading("Б", [Листинг программы])
 #appendix("Б", [Листинг программы]) <appendix-b>
