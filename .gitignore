@@ -22,3 +22,18 @@ compile_commands.json
 __pycache__/
 *.pyc
 .venv/
+
+# Altium Designer
+/altium/History/
+/altium/__Previews/
+/altium/Project Logs*/
+/altium/Project Outputs*/
+/altium/*.PrjPcbStructure
+/altium/*.PrjPcbStructurePreview
+/altium/*.PrjPcbVariantsPreview
+/altium/*.$$$
+/altium/*.SchDocPreview
+/altium/*.SchDotPreview
+
+# KOMPAS-3D lock files
+/kompas/**/~$*

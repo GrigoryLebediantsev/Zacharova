@@ -1,0 +1,14 @@
+# Preserve CAD files and embedded models byte for byte.
+/altium/*.SchDoc binary
+/altium/*.PcbDoc binary
+/altium/*.SchLib binary
+/altium/*.PcbLib binary
+/altium/**/*.SchDot binary
+/altium/*.PrjPcb -text
+/altium/*.OutJob -text
+/kompas/**/*.a3d binary
+/kompas/**/*.m3d binary
+/kompas/**/*.cdw binary
+/kompas/**/*.spw binary
+/kompas/**/*.stp -text
+/kompas/**/*.step -text
