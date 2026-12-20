@@ -1,2 +1,29 @@
+# Dependencies
+/libopencm3/
+/_deps/
+
+# CMake
 build/
 cmake-build-*/
+/build-*/
+/CMakeFiles/
+/CMakeCache.txt
+/cmake_install.cmake
+/CMakeUserPresets.json
+/Makefile
+/build.ninja
+/.ninja_deps
+/.ninja_log
+
+# Generated linker script and firmware
+/linker.ld
+*.o
+*.obj
+*.a
+*.d
+*.elf
+*.hex
+*.bin
+*.map
+*.lst
+*.su

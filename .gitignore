@@ -1,0 +1,24 @@
+# macOS and Windows
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+
+# IDE and language servers
+.idea/
+*.iml
+.cache/
+.clangd/
+compile_commands.json
+
+# Temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+
+# Python
+__pycache__/
+*.pyc
+.venv/

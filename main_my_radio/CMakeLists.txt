@@ -28,7 +28,17 @@ endif()
 set(CMAKE_C_COMPILER "${ARM_TOOLCHAIN_DIR}/arm-none-eabi-gcc" CACHE FILEPATH "Компилятор C" FORCE)
 project(main_my_radio LANGUAGES C)
 
-# Сборка локальной библиотеки libopencm3:
+# Исходники libopencm3 и отдельная рабочая копия для GNU Make
+include(FetchContent)
+if(POLICY CMP0135)
+    cmake_policy(SET CMP0135 NEW)
+endif()
+FetchContent_Declare(libopencm3
+    URL https://codeload.github.com/libopencm3/libopencm3/tar.gz/2da12dc96e0b9e42a3332348dd9b02a0a17981f8
+    URL_HASH SHA256=b1003f8b08bc722855e756141b02c7648178142928ace844e72911596770a21d
+)
+FetchContent_MakeAvailable(libopencm3)
+
 set(LOCM3 "${CMAKE_CURRENT_BINARY_DIR}/libopencm3")
 set(TOOLCHAIN_STAMP "${LOCM3}/.toolchain")
 if(EXISTS "${TOOLCHAIN_STAMP}")
@@ -37,7 +47,7 @@ if(EXISTS "${TOOLCHAIN_STAMP}")
         file(REMOVE_RECURSE "${LOCM3}")
     endif()
 endif()
-file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/libopencm3/" DESTINATION "${LOCM3}"
+file(COPY "${libopencm3_SOURCE_DIR}/" DESTINATION "${LOCM3}"
     PATTERN "*.o" EXCLUDE PATTERN "*.a" EXCLUDE PATTERN "*.d" EXCLUDE
     PATTERN ".stamp_failure_*" EXCLUDE
 )
