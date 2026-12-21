@@ -62,7 +62,7 @@
   let number-width = 10mm
   let column-gap = 1mm
   let code-width = report-width - number-width - column-gap
-  show raw: set text(font: ("Consolas", "Menlo"), size: font-size)
+  show raw: set text(font: "Courier New", size: font-size)
 
   context {
     let number = 0
