@@ -63,7 +63,7 @@
   diagram-label(64mm, 6mm, [STM32F4 Discovery])
   diagram-label(137mm, 6mm, [nRF24L01])
   diagram-label(4mm, 23mm, [TX])
-  diagram-label(52mm, 23mm, [PA3 (USART2 RX)])
+  diagram-label(52mm, 23mm, [PA10 (USART1 RX)])
   connect(36mm, 25mm, 12mm, 0mm)
   diagram-label(4mm, 44mm, [GND])
   diagram-label(52mm, 44mm, [GND])
@@ -87,10 +87,10 @@
   at(26mm, 0mm, image("../documentation/Сборка_разнесенная.png", width: 99mm))
   for (n, x, y, dx, dy) in (
     (1, 13mm, 67mm, 36mm, 5mm),
-    (2, 139mm, 48mm, -23mm, 2mm),
-    (5, 13mm, 86mm, 22mm, 2mm),
-    (6, 139mm, 30mm, -19mm, 1mm),
-    (9, 139mm, 110mm, -21mm, -3mm),
+    (11, 139mm, 48mm, -23mm, 2mm),
+    (4, 13mm, 86mm, 22mm, 2mm),
+    (5, 139mm, 30mm, -19mm, 1mm),
+    (8, 139mm, 110mm, -22mm, -5.5mm),
   ) {
     diagram-label(x + 2mm, y - 5mm, str(n))
     connect(x, y, 7mm, 0mm, arrow: false)
