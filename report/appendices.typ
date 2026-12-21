@@ -14,6 +14,7 @@
     [РГША.735224.000], [Подсистема передачи телеметрического сигнала робота-ассистента. Схема электрическая принципиальная], [А3], sheet-number(<cad-electrical>),
     [РГША.735224.000], [Перечень элементов], [А4], sheet-number(<cad-elements>),
     [РГША.735224.003], [Плата], [А4], sheet-number(<cad-pcb>),
+    [РГША.735224.000], [Плата печатная. Трассировка и сверление], [А3], sheet-number(<cad-routing>),
     [РГША.735224.000], [Сборка. Сборочный чертёж], [А3], sheet-number(<cad-assembly>),
     [РГША.735224.000], [Сборка. Спецификация], [А4], sheet-number(<cad-bom>),
     [РГША.735224.001], [Крышка нижняя], [А4], sheet-number(<cad-lower>),
@@ -39,6 +40,7 @@
 #source-sheet("../altium/Чертежи/List_of_components_2.pdf", 1, ..standard-a4)
 #source-sheet("../altium/Чертежи/List_of_components_3.pdf", 1, ..standard-a4)
 #source-sheet("../kompas/PDF/РГША.735224.003 - Плата.pdf", 1, ..cad-a4, anchor: <cad-pcb>)
+#source-sheet("../altium/Чертежи/Трассировка.pdf", 1, ..standard-a3, anchor: <cad-routing>)
 #source-sheet("../kompas/PDF/РГША.735224.000 - Сборка_чертеж.pdf", 1, ..cad-a3, anchor: <cad-assembly>)
 #source-sheet("../kompas/PDF/РГША.735224.000 - Сборка_спецификация.pdf", 1, ..cad-a4, anchor: <cad-bom>)
 #source-sheet("../kompas/PDF/РГША.735224.001 - Крышка нижняя.pdf", 1, ..cad-a4, anchor: <cad-lower>)

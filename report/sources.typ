@@ -8,6 +8,7 @@
   (<maxim>, [Texas Instruments. MAX3232. Multichannel RS-232 Line Driver and Receiver. — URL: #link("https://www.ti.com/lit/ds/symlink/max3232.pdf") (дата обращения: 16.12.2026).]),
   (<microchip>, [Microchip Technology. LAN8720A/LAN8720Ai. Datasheet DS00002165B. — URL: #link("https://ww1.microchip.com/downloads/en/devicedoc/00002165b.pdf") (дата обращения: 16.12.2026).]),
   (<pcb-drawing>, [РГША.735224.003. Плата. Чертёж платы. — #link(<cad-pcb>)[Приложение А].]),
+  (<pcb-routing>, [РГША.735224.000. Плата печатная. Трассировка и сверление. — #link(<cad-routing>)[Приложение А].]),
   (<assembly-drawing>, [РГША.735224.000. Сборка. Сборочный чертёж. — #link(<cad-assembly>)[Приложение А].]),
   (<assembly-spec>, [РГША.735224.000. Сборка. Спецификация. — #link(<cad-bom>)[Приложение А].]),
   (<lower-cover>, [РГША.735224.001. Крышка нижняя. Чертёж детали. — #link(<cad-lower>)[Приложение А].]),
