@@ -14,7 +14,6 @@
   (<upper-cover>, [РГША.735224.002. Крышка верхняя. Чертёж детали. — #link(<cad-upper>)[Приложение А].]),
   (<gost-material>, [ГОСТ 26996–86. Полипропилен и сополимеры пропилена. Технические условия.]),
   (<gost-fastener>, [ГОСТ 11650–80. Винты самонарезающие с полукруглой головкой и заострённым концом для металла и пластмассы. Конструкция и размеры.]),
-  (<gost-drawing>, [ГОСТ Р 2.109–2023. Единая система конструкторской документации. Основные требования к чертежам.]),
   (<discovery>, [STMicroelectronics. Discovery kit with STM32F407VG MCU. User manual UM1472. — URL: #link("https://www.st.com/resource/en/user_manual/dm00039084-stm32f4discovery-kit-with-stm32f407vg-mcu-stmicroelectronics.pdf") (дата обращения: 16.12.2026).]),
 )
 
